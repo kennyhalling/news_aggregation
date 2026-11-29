@@ -1,0 +1,14 @@
+requests
+beautifulsoup4
+feedparser
+trafilatura
+defusedxml
+python-dateutil
+fastapi
+uvicorn[standard]
+anthropic
+python-dotenv
+keyring
+
+# Only needed to run test_ai_setup.py (FastAPI test client):
+httpx

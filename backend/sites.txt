@@ -1,0 +1,240 @@
+# Site list for benchmark_sites.py: one site per line, "address | category".
+# Lines starting with # are ignored, and duplicate domains are skipped automatically.
+# 150 sites in three batches of 50: the original list, a second batch (starting at "regional and
+# broadcast news"), and a third batch (starting at "sports").
+# Edit freely: swap in sites your friends and family actually read.
+# Expect some of these to fail. That's what the benchmark is for.
+
+# --- general news ---
+https://www.npr.org | general-news
+https://www.bbc.com | general-news
+https://www.theguardian.com | general-news
+https://apnews.com | general-news
+https://www.reuters.com | general-news
+https://www.nytimes.com | general-news
+https://www.washingtonpost.com | general-news
+https://www.cnn.com | general-news
+https://www.usatoday.com | general-news
+https://www.nbcnews.com | general-news
+
+# --- politics and analysis ---
+https://www.politico.com | analysis
+https://www.axios.com | analysis
+https://www.vox.com | analysis
+https://www.theatlantic.com | analysis
+https://www.propublica.org | analysis
+
+# --- technology ---
+https://techcrunch.com | tech
+https://www.theverge.com | tech
+https://arstechnica.com | tech
+https://www.wired.com | tech
+https://www.engadget.com | tech
+https://www.tomshardware.com | tech
+https://9to5mac.com | tech
+
+# --- security ---
+https://krebsonsecurity.com | security
+https://www.bleepingcomputer.com | security
+https://thehackernews.com | security
+https://www.securityweek.com | security
+https://www.schneier.com | security
+https://www.cisa.gov | security
+
+# --- science ---
+https://www.sciencedaily.com | science
+https://www.space.com | science
+https://phys.org | science
+https://www.newscientist.com | science
+https://www.quantamagazine.org | science
+
+# --- business ---
+https://www.cnbc.com | business
+https://fortune.com | business
+https://www.businessinsider.com | business
+
+# --- international ---
+https://www.aljazeera.com | international
+https://www.dw.com | international
+https://www.scmp.com | international
+https://www.thehindu.com | international
+
+# --- blogs and company/engineering blogs ---
+https://daringfireball.net | blog
+https://simonwillison.net | blog
+https://blog.cloudflare.com | blog
+https://github.blog | blog
+https://www.smashingmagazine.com | blog
+https://stratechery.com | blog
+
+# --- government and institutions ---
+https://www.nasa.gov | institution
+https://www.who.int | institution
+https://www.nih.gov | institution
+https://www.noaa.gov | institution
+
+# ====================================================================================
+# SECOND HALF: 50 more sites
+# ====================================================================================
+
+# --- regional and broadcast news ---
+https://www.latimes.com | general-news
+https://www.chicagotribune.com | general-news
+https://www.bostonglobe.com | general-news
+https://www.seattletimes.com | general-news
+https://www.sfchronicle.com | general-news
+https://www.cbsnews.com | general-news
+https://abcnews.go.com | general-news
+https://www.pbs.org | general-news
+
+# --- international (English-language) ---
+https://www.abc.net.au | international
+https://www.cbc.ca | international
+https://www.japantimes.co.jp | international
+https://www.straitstimes.com | international
+https://www.irishtimes.com | international
+https://www.france24.com | international
+https://www.independent.co.uk | international
+
+# --- business and finance ---
+https://www.marketwatch.com | business
+https://www.forbes.com | business
+https://www.economist.com | business
+https://www.ft.com | business
+https://www.investopedia.com | business
+
+# --- technology ---
+https://www.zdnet.com | tech
+https://hackaday.com | tech
+https://www.techradar.com | tech
+https://www.theregister.com | tech
+https://www.androidauthority.com | tech
+https://www.macrumors.com | tech
+https://www.cnet.com | tech
+
+# --- security ---
+https://www.darkreading.com | security
+https://www.helpnetsecurity.com | security
+
+# --- company and engineering blogs ---
+https://blog.google | blog
+https://engineering.fb.com | blog
+https://netflixtechblog.com | blog
+
+# --- science ---
+https://www.nature.com | science
+https://www.scientificamerican.com | science
+https://www.livescience.com | science
+
+# --- health ---
+https://www.statnews.com | health
+https://www.medicalnewstoday.com | health
+https://www.healthline.com | health
+
+# --- environment and energy ---
+https://www.carbonbrief.org | environment
+https://insideclimatenews.org | environment
+https://grist.org | environment
+
+# --- sports, culture, and gaming ---
+https://www.espn.com | sports
+https://variety.com | culture
+https://www.rollingstone.com | culture
+https://pitchfork.com | culture
+https://www.polygon.com | gaming
+https://kotaku.com | gaming
+
+# --- analysis and longform ---
+https://www.newyorker.com | analysis
+https://theintercept.com | analysis
+https://www.motherjones.com | analysis
+
+# ====================================================================================
+# THIRD BATCH: 50 more sites
+# ====================================================================================
+
+# --- sports ---
+https://www.cbssports.com | sports
+https://www.skysports.com | sports
+https://bleacherreport.com | sports
+https://www.espncricinfo.com | sports
+
+# --- gaming ---
+https://www.pcgamer.com | gaming
+https://www.ign.com | gaming
+
+# --- entertainment and culture ---
+https://www.avclub.com | culture
+https://www.hollywoodreporter.com | culture
+https://www.vulture.com | culture
+
+# --- health ---
+https://www.health.harvard.edu | health
+https://www.webmd.com | health
+https://kffhealthnews.org | health
+
+# --- environment ---
+https://e360.yale.edu | environment
+https://www.treehugger.com | environment
+
+# --- government and institutions ---
+https://www.cdc.gov | institution
+https://www.esa.int | institution
+https://www.usgs.gov | institution
+
+# --- education ---
+https://www.insidehighered.com | education
+https://chalkbeat.org | education
+
+# --- AI and software development ---
+https://www.technologyreview.com | tech
+https://venturebeat.com | tech
+https://www.infoq.com | tech
+https://dev.to | tech
+
+# --- open source and hardware news ---
+https://lwn.net | tech
+https://www.phoronix.com | tech
+
+# --- independent blogs ---
+https://kottke.org | blog
+https://waitbutwhy.com | blog
+https://www.troyhunt.com | blog
+https://martinfowler.com | blog
+https://www.themarginalian.org | blog
+
+# --- newsletters ---
+https://www.platformer.news | newsletter
+https://www.astralcodexten.com | newsletter
+
+# --- business and startups ---
+https://www.fastcompany.com | business
+https://hbr.org | business
+https://www.coindesk.com | business
+
+# --- international (English-language) ---
+https://www.rnz.co.nz | international
+https://www.africanews.com | international
+https://www.themoscowtimes.com | international
+https://www.channelnewsasia.com | international
+
+# --- regional US news ---
+https://www.texastribune.org | general-news
+https://www.denverpost.com | general-news
+https://www.oregonlive.com | general-news
+
+# --- lifestyle, food, history, and travel ---
+https://www.seriouseats.com | lifestyle
+https://www.smithsonianmag.com | lifestyle
+https://www.atlasobscura.com | lifestyle
+
+# --- automotive ---
+https://jalopnik.com | automotive
+
+# --- security ---
+https://therecord.media | security
+https://isc.sans.edu | security
+
+# --- science ---
+https://www.sciencenews.org | science
+https://www.popsci.com | science
