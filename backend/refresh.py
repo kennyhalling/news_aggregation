@@ -177,8 +177,7 @@ def _run(job_id: str) -> None:
                 _note(job_id, f"AI usage this refresh: {client.input_tokens} input and "
                             f"{client.output_tokens} output tokens.")
         else:
-            _note(job_id, "AI review is off (no ANTHROPIC_API_KEY set), so only keyword "
-                        "matching was used.")
+            _note(job_id, "AI review is off, so only keyword matching was used.")
             _legacy_scrape_stage(job_id, settings["max_stories"], after, before)
 
         # 4. Keyword baseline again, now that downloaded articles have full text

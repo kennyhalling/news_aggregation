@@ -120,8 +120,10 @@ def classify(row: Row, result, error: Optional[str], snapshot: dict) -> str:
         return "ok"
     if snapshot["robots_blocked"]:
         return "robots_blocked"
-    if result is not None and any("homepage" in n for n in result.notes):
-        if any(code in (401, 403, 429) for code in snapshot["codes"]):
+    if result is not None and result.problem:
+        if result.problem == "paywalled":
+            return "paywalled"
+        if result.problem == "blocked":
             return "blocked"
         return "unreachable"
     return "no_articles"

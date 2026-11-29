@@ -79,6 +79,7 @@ class SiteResult:
     method: str
     articles: list[Article] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    problem: Optional[str] = None
 # Class that defines the information pulled from a site and how it was obtained
 
 # helpers ------------------------------------------------------------------------
@@ -177,11 +178,17 @@ def polite_get(url: str, params: Optional[dict] = None, timeout: int = 15) -> Op
     return resp
 # First checks if robots.txt allows fetching and then fetches raw data if it can
 
-def fetch_homepage(site_url: str) -> Optional[BeautifulSoup]:
+def fetch_homepage(site_url: str) -> tuple[Optional[BeautifulSoup], Optional[str]]:
     resp = polite_get(site_url, timeout=10)
-    if resp is None or not resp.ok:
-        return None
-    return BeautifulSoup(resp.text, "html.parser")
+    if resp is None:
+        return None, "unreachable"          # timeout, network error, or robots.txt
+    if resp.status_code == 402:
+        return None, "paywalled"            # 402 = Payment Required
+    if resp.status_code in (401, 403):
+        return None, "blocked"              # site refuses automated readers
+    if not resp.ok:
+        return None, f"http_{resp.status_code}"
+    return BeautifulSoup(resp.text, "html.parser"), None
 # Converts raw data from polite.get into BeautifulSoup that is usable
 
 # WordPress API Method ---------------------------------------------------------------
@@ -415,9 +422,15 @@ def fetch_from_site(site_url: str, after: datetime, before: datetime,
     source = urlparse(site_url).netloc
     result = SiteResult(source=source, method="none")
 
-    soup = fetch_homepage(site_url)
+    soup, problem = fetch_homepage(site_url)
     if soup is None:
-        result.notes.append("Could not load the site's homepage.")
+        result.problem = problem
+        notes = {
+            "paywalled": "This site requires a subscription.",
+            "blocked": "This site blocks automated readers.",
+            "unreachable": "Couldn't reach this site, or its robots.txt disallows it.",
+        }
+        result.notes.append(notes.get(problem, f"The site returned an error ({problem})."))
         return result
 
     # Try Wordpress API
@@ -426,7 +439,7 @@ def fetch_from_site(site_url: str, after: datetime, before: datetime,
         wp_articles = fetch_wordpress(api_root, source, after, before, topic)
         if wp_articles:
             result.method = "wordpress"
-            result.articles = fetch_wordpress(api_root, source, after, before, topic)
+            result.articles = wp_articles
             return result
         result.notes.append("WordPress API found but returned nothing (blocked or empty);" \
         "trying feeds and sitemaps.")

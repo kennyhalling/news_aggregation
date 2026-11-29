@@ -95,13 +95,13 @@ def explain_anthropic_error(e: anthropic.APIError) -> LLMError:
         return LLMError("Claude didn't accept that API key. Check that you copied the whole key and that it hasn't been deleted in the Anthropic Console.",
                         "auth")
     if isinstance(e, anthropic.APIConnectionError):
-        return LLMError("Couldn't reach Claude. Check your internet connection an try again.", "network")
+        return LLMError("Couldn't reach Claude. Check your internet connection and try again.", "network")
     if isinstance(e, anthropic.RateLimitError):
         return LLMError("Claude is limiting requests right now. Wait a minute and try again.", "rate_limit")
     if isinstance(e, anthropic.NotFoundError):
         return LLMError("Claude doesn't recognize the chosen model name.", "model_missing")
     if "credit balance" in detail or "billing" in detail:
-        return LLMError("Your Anthropic account is out of credit. Add credit under Plans & Billing in the Anthropic Consoel", "billing")
+        return LLMError("Your Anthropic account is out of credit. Add credit under Plans & Billing in the Anthropic Console", "billing")
     return LLMError(f"Claude returned an error: {e}", "other")
 
 class AnthropicClient(LLMClient):
