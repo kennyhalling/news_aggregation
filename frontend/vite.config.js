@@ -9,5 +9,5 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
   },
-  // When we package with Electron later, we'll add:  base: "./"
+  base: "./",
 });

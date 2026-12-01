@@ -2,8 +2,8 @@
 // and never use fetch() directly, so if a URL changes (or Electron changes how we
 // connect), there's exactly one place to edit.
 
-const BASE_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
-const TOKEN = import.meta.env.VITE_APP_TOKEN; // only needed if you set NEWS_APP_TOKEN on the backend
+const BASE_URL = window.newsApp?.apiBase ?? import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
+const TOKEN = window.newsApp?.apiToken ?? import.meta.env.VITE_APP_TOKEN;
 
 async function request(path, { method = "GET", body } = {}) {
   const headers = {};
@@ -19,7 +19,7 @@ async function request(path, { method = "GET", body } = {}) {
     });
   } catch {
     // fetch() only throws when the request never got an answer (server down, wrong port...)
-    throw new Error("Can't reach the backend. Is it running on port 8000?");
+    throw new Error("Can't reach the backend.");
   }
 
   if (!response.ok) {
