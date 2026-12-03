@@ -3,7 +3,19 @@ const { spawn } = require("child_process");
 const crypto = require("crypto");
 const net = require("net");
 const path = require("path");
+const fs = require("fs");
 
+function log(line) {
+        const text = `${new Date().toISOString()} ${line}`;
+        console.log(text);
+        try {
+        fs.mkdirSync(app.getPath("userData"), { recursive: true });
+        fs.appendFileSync(path.join(app.getPath("userData"), "app.log"), text + "\n");
+    } catch {
+        /* logging must never crash the app */
+    }
+}
+let backendError = null;
 let backend = null;
 let mainWindow = null;
 
@@ -29,9 +41,10 @@ function startBackend(port, token){
         const cwd = path.join(__dirname, "..", "backend");
         backend = spawn("python", ["run_backend.py"], { cwd, env, windowsHide: true});
     }
-    backend.stdout.on("data", (d) => console.log(`[backend] ${d}`));
-    backend.stderr.on("data", (d) => console.log(`[backend] ${d}`));
-    backend.on("exit", (code) => console.log(`[backend] exited with code ${code}`));
+    backend.stdout.on("data", (d) => log(`[backend] ${String(d).trimEnd()}`));
+    backend.stderr.on("data", (d) => log(`[backend] ${String(d).trimEnd()}`));
+    backend.on("exit", (code) => log(`[backend] exited with code ${code}`));
+    backend.on("error", (err) => { backendError = err; log(`[backend] failed to start: ${err.message}`); });
 }
 
 function stopBackend() {
@@ -40,9 +53,11 @@ function stopBackend() {
     }
 }
 
-async function waitForBackend(baseUrl, timeoutMs = 30000) {
+async function waitForBackend(baseUrl, timeoutMs = 60000) {
     const start = Date.now()
     while (Date.now() -  start < timeoutMs){
+        if (backendError) throw new Error(`The backend could not start: ${backendError.message}`);
+        if (backend.exitCode !== null) throw new Error(`The backend stopped unexpectedly (code ${backend.exitCode}).`);
         try {
             const res = await fetch(`${baseUrl}/health`);
             if (res.ok) return;
@@ -87,7 +102,10 @@ app.whenReady().then(async () => {
         await waitForBackend(baseUrl);
         createWindow(baseUrl, token);
     } catch (err) {
-        dialog.showErrorBox("News Aggregator couldn't start", String(err.message || err));
+        dialog.showErrorBox(
+            "News Aggregator couldn't start",
+            `${err.message}\n\nDetails are in:\n${path.join(app.getPath("userData"), "app.log")}`
+        );
         app.quit();
     }
 });

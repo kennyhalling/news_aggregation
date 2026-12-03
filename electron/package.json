@@ -1,14 +1,46 @@
 {
-  "name": "electron",
-  "version": "1.0.0",
-  "description": "",
-  "main": "main.js",
-  "scripts": { "start": "electron ." },
-  "keywords": [],
-  "author": "",
+  "name": "news-aggregator",
+  "productName": "News Aggregator",
+  "version": "0.1.0",
+  "description": "News aggregator with optional AI",
+  "author": "Kenneth Halling",
   "license": "ISC",
-  "type": "commonjs",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
   "devDependencies": {
-    "electron": "^45.5.0"
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.yourname.newsaggregator",
+    "productName": "News Aggregator",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "../backend/dist/backend",
+        "to": "backend"
+      },
+      {
+        "from": "../frontend/dist",
+        "to": "ui"
+      }
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false
+    }
   }
 }
