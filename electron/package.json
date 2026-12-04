@@ -1,7 +1,7 @@
 {
   "name": "news-aggregator",
   "productName": "News Aggregator",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "News aggregator with optional AI",
   "author": "Kenneth Halling",
   "license": "ISC",
@@ -36,7 +36,7 @@
       }
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis", "icon": "assets/news_agg_icon.png"
     },
     "nsis": {
       "oneClick": true,

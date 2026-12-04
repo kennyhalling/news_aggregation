@@ -510,3 +510,7 @@ def save_ai_result(article_id: int, summary: str, topic_ids: list[int], key: str
                 VALUES (?, ?, 1.0, 'agent')""",
             [(article_id, t) for t in topic_ids],
         )
+
+def count_articles() -> int:
+    with get_conn() as conn:
+        return conn.execute("SELECT COUNT(*) FROM articles").fetchone()[0]

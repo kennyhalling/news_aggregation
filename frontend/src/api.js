@@ -68,4 +68,7 @@ export const api = {
   setFeedback: (id, relevant) =>
     request(`/articles/${id}/feedback`, { method: "PUT", body: { relevant } }),
   clearFeedback: (id) => request(`/articles/${id}/feedback`, { method: "DELETE" }),
+
+  //diagnostics
+  getDiagnostics: () => request("/diagnostics"),
 };

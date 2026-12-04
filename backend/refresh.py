@@ -140,6 +140,11 @@ def _ai_stage(job_id: str, client: LLMClient, topics: list[dict], after: datetim
         _note(job_id, f"AI reviewed {len(candidates)} articles: {counts['analyzed']} analyzed, "
                     f"{counts['skipped']} skipped as unrelated, {counts['failed']} fell back to keywords.")
 
+def latest_job() -> Optional[dict]:
+    with _lock:
+        if not _jobs:
+            return None
+        return _snapshot(max(_jobs.values(), key=lambda j: j["started_at"]))
 
 def _run(job_id: str) -> None:
     try:

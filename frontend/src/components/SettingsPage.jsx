@@ -49,6 +49,40 @@ function AddForm({ placeholder, buttonLabel, onAdd }) {
   );
 }
 
+function SupportPanel() {
+  const [message, setMessage] = useState("");
+  const [report, setReport] = useState("");
+
+  async function copyDiagnostics() {
+    setMessage("");
+    try {
+      const text = JSON.stringify(await api.getDiagnostics(), null, 2);
+      setReport(text);
+      try {
+        await navigator.clipboard.writeText(text);
+        setMessage("Copied. Paste it into your message.");
+      } catch {
+        setMessage("Couldn't copy automatically. Select the text below and copy it yourself.");
+      }
+    } catch (e) {
+      setMessage(e.message);
+    }
+  }
+
+  return (
+    <div className="panel">
+      <h3>Support</h3>
+      <p className="muted small">
+        If something isn't working, copy this report and send it to the developer. It never
+        includes your API key.
+      </p>
+      <button className="primary-btn" onClick={copyDiagnostics}>Copy diagnostics</button>
+      {message && <p className="success-text">{message}</p>}
+      {report && <textarea readOnly value={report} rows={8} style={{ width: "100%", marginTop: 8 }} />}
+    </div>
+  );
+}
+
 export default function SettingsPage() {
   const [topics, setTopics] = useState(null);
   const [sources, setSources] = useState(null);
@@ -205,6 +239,7 @@ export default function SettingsPage() {
           After changing these, press Refresh on the Feed page to fetch a new batch.
         </p>
       </div>
+      <SupportPanel />
     </section>
   );
 }

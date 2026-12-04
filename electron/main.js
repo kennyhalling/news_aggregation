@@ -4,6 +4,7 @@ const crypto = require("crypto");
 const net = require("net");
 const path = require("path");
 const fs = require("fs");
+const gotLock = app.requestSingleInstanceLock();
 
 function log(line) {
         const text = `${new Date().toISOString()} ${line}`;
@@ -32,7 +33,7 @@ function getFreePort() {
 }
 
 function startBackend(port, token){
-    const env = { ...process.env, NEWS_APP_PORT: String(port), NEWS_APP_TOKEN: token};
+    const env = { ...process.env, NEWS_APP_PORT: String(port), NEWS_APP_TOKEN: token, NEWS_APP_VERSION: app.getVersion()};
     if (app.isPackaged) {
         env.NEWS_APP_DATA_DIR = path.join(app.getPath("userData"), "data");
         const exe = path.join(process.resourcesPath, "backend", "backend.exe");
@@ -79,6 +80,7 @@ function createWindow(baseUrl, token){
             nodeIntegration: false,
             additionalArguments: [`--api-base=${baseUrl}`, `--api-token=${token}`],
         },
+        autoHideMenuBar: true
     });
 
     mainWindow.webContents.setWindowOpenHandler(({ url}) => {
@@ -93,22 +95,33 @@ function createWindow(baseUrl, token){
     }
 }
 
-app.whenReady().then(async () => {
-    try {
-        const port = await getFreePort();
-        const token = crypto.randomBytes(32).toString("hex");
-        const baseUrl = `http://127.0.0.1:${port}`;
-        startBackend(port, token);
-        await waitForBackend(baseUrl);
-        createWindow(baseUrl, token);
-    } catch (err) {
-        dialog.showErrorBox(
-            "News Aggregator couldn't start",
-            `${err.message}\n\nDetails are in:\n${path.join(app.getPath("userData"), "app.log")}`
-        );
-        app.quit();
-    }
-});
+if (!gotLock){
+    app.quit();
+} else {
+    app.on("second-instance", () => {
+        if (mainWindow){
+            if (mainWindow.isMinimized()) mainWindow.restore();
+            mainWindow.focus();
+        }
+    });
+
+    app.whenReady().then(async () => {
+        try {
+            const port = await getFreePort();
+            const token = crypto.randomBytes(32).toString("hex");
+            const baseUrl = `http://127.0.0.1:${port}`;
+            startBackend(port, token);
+            await waitForBackend(baseUrl);
+            createWindow(baseUrl, token);
+        } catch (err) {
+            dialog.showErrorBox(
+                "News Aggregator couldn't start",
+                `${err.message}\n\nDetails are in:\n${path.join(app.getPath("userData"), "app.log")}`
+            );
+            app.quit();
+        }
+    });
+}
 
 app.on("window-all-closed", () => app.quit());
 app.on("will-quit", stopBackend);

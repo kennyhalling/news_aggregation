@@ -4,6 +4,7 @@ FastAPI app. Run from the backend folder with:
 then open http://127.0.0.1:8000/docs to try every endpoint from your browser.
 """
 import os
+import platform
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Literal, Optional
@@ -334,6 +335,23 @@ def give_feedback(article_id: int, body: FeedbackIn):
 def clear_feedback(article_id: int):
     if not db.set_feedback(article_id, None):
         raise HTTPException(404, "Article not found")
+
+@router.get("/diagnostics")
+def diagnostics():
+    """What the developer needs to debug a tester's problem. Never includes keys or article text."""
+    sources = db.list_sources()
+    return {
+        "app_version": os.environ.get("NEWS_APP_VERSION", "dev"),
+        "platform": platform.platform(),
+        "python": platform.python_version(),
+        "ai": _ai_config(),
+        "settings": db.get_settings(),
+        "counts": {"topics": len(db.list_topics()), "sources": len(sources),
+                "articles": db.count_articles()},
+        "sources": [{"name": s["name"], "last_method": s["last_method"],
+                "last_fetched_at": s["last_fetched_at"]} for s in sources],
+        "last_refresh": refresh.latest_job(),
+    }
 
 
 app.include_router(router)

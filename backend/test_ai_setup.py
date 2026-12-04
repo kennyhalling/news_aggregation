@@ -378,6 +378,13 @@ class TestAIEndpoints(Base):
             body = self.client.post("/ai/test", json={"provider": "anthropic", "api_key": "k"}).json()
         self.assertEqual((body["ok"], body["kind"]), (False, "bad_reply"))
 
+    def test_diagnostics_never_contains_the_key(self):
+        self.client.put("/ai/key", json={"api_key": "sk-ant-SECRET-123"})
+        r = self.client.get("/diagnostics")
+        self.assertEqual(r.status_code, 200)
+        self.assertNotIn("SECRET", r.text)
+        self.assertTrue(r.json()["ai"]["has_api_key"])
+
 
 class TestOllamaEndpoints(Base):
     def setUp(self):
