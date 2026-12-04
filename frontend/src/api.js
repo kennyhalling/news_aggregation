@@ -71,4 +71,14 @@ export const api = {
 
   //diagnostics
   getDiagnostics: () => request("/diagnostics"),
+
+  //ai configuration
+  getAIConfig: () => request("/ai/config"),
+  setAIConfig: (body) => request("/ai/config", { method: "PUT", body: body }),
+  saveAIKey: (api_key) => request("/ai/key", { method: "PUT", body: { api_key } }),
+  deleteAIKey: () => request("/ai/key", { method: "DELETE" }),
+  testAI: (provider) => request("/ai/test", { method: "POST", body: {provider} }),
+  getOllama: () => request("/ai/ollama"),
+  startOllamaPull: () => request("/ai/ollama/pull", { method: "POST" }),
+  getOllamaPull: () => request("/ai/ollama/pull"),
 };

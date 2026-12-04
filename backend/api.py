@@ -19,6 +19,7 @@ import db
 import keystore
 import llm
 import refresh
+import ollama_pull
 
 APP_TOKEN = os.environ.get("NEWS_APP_TOKEN")
 
@@ -278,6 +279,15 @@ def get_onboarding():
 def put_onboarding(body: OnboardingModel):
     db.set_setting("onboarding_completed", "1" if body.completed else "0")
     return {"completed": body.completed}
+
+@router.post("/ai/ollama/pull")
+def start_ollama_pull():
+    ollama_pull.start(db.get_setting("ollama_model"))
+    return ollama_pull.snapshot()
+
+@router.get("/ai/ollama/pull")
+def get_ollama_pull():
+    return ollama_pull.snapshot()
 
 # ---------------------------------------------------------------- refresh jobs
 

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
+import AISettings from "./AISettings";
 
 const DAY_OPTIONS = [1, 3, 7, 14, 30, 60, 90];
 const STORY_OPTIONS = [10, 20, 50, 100, 200];
@@ -199,6 +200,7 @@ export default function SettingsPage() {
         </ul>
       </div>
 
+      <AISettings />
       <div className="panel">
         <h3>Timeframe and length</h3>
         <div className="field-row">

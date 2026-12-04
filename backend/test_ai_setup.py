@@ -6,9 +6,9 @@ Run from the backend folder:
     python -m unittest test_ai_setup -v
 
 Nothing here touches the internet, your real database, or your real credential store:
-  - the database lives in a temporary folder
-  - keyring is replaced by an in-memory stand-in
-  - Claude is replaced by a fake client, and Ollama by a tiny fake HTTP server
+- the database lives in a temporary folder
+- keyring is replaced by an in-memory stand-in
+- Claude is replaced by a fake client, and Ollama by a tiny fake HTTP server
 """
 import json
 import os
@@ -20,6 +20,8 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from unittest import mock
+import requests
+
 
 import anthropic
 import httpx
@@ -34,6 +36,8 @@ import db
 import keystore
 import llm
 from site_fetching import Article
+from summaries import plain_summary
+import ollama_pull
 
 # llm.py loads backend/.env when imported. Make sure a real key in there can't leak into tests.
 for _name in ("ANTHROPIC_API_KEY", "NEWS_APP_PROVIDER", "NEWS_APP_OLLAMA_URL"):
@@ -92,9 +96,9 @@ class FakeOllama:
                     return self._send(404, {"error": "model not found"})
                 owner.chat_calls += 1
                 reply = {"matched_topics": ["Semiconductors"],
-                         "summary": "A chipmaker has started building a new factory."}
+                        "summary": "A chipmaker has started building a new factory."}
                 self._send(200, {"message": {"content": json.dumps(reply)},
-                                 "prompt_eval_count": 50, "eval_count": 20})
+                                "prompt_eval_count": 50, "eval_count": 20})
 
         self.server = HTTPServer(("127.0.0.1", 0), Handler)
         self.url = f"http://127.0.0.1:{self.server.server_port}"
@@ -115,7 +119,7 @@ class FakeClaude(llm.LLMClient):
 
     def complete(self, system, user, max_tokens=500, json_schema=None):
         return json.dumps({"matched_topics": ["Semiconductors"],
-                           "summary": "A chipmaker began building a new plant."})
+                        "summary": "A chipmaker began building a new plant."})
 
 
 class Base(unittest.TestCase):
@@ -174,7 +178,7 @@ class TestStoredSettings(Base):
 
     def test_ai_result_records_which_model_wrote_it(self):
         article = Article(url="https://example.com/a", headline="H", source="example.com",
-                          published=datetime.now(timezone.utc))
+                        published=datetime.now(timezone.utc))
         db.upsert_articles([article])
         with db.get_conn() as conn:
             article_id = conn.execute("SELECT id FROM articles").fetchone()["id"]
@@ -400,7 +404,7 @@ class TestOllamaEndpoints(Base):
 
     def test_model_missing(self):
         self.assertEqual(self.client.get("/ai/ollama", params={"model": "qwen3:4b"}).json()["state"],
-                         "model_missing")
+                        "model_missing")
 
     def test_not_running_versus_not_installed(self):
         self.fake.stop()   # server goes away
@@ -436,14 +440,76 @@ class TestOllamaEndpoints(Base):
             exe.parent.mkdir(parents=True)
             exe.write_text("")
             with mock.patch("shutil.which", return_value=None), \
-                 mock.patch.dict(os.environ, {"LOCALAPPDATA": local}):
+                mock.patch.dict(os.environ, {"LOCALAPPDATA": local}):
                 self.assertTrue(llm.ollama_installed())
             exe.unlink()
             with mock.patch("shutil.which", return_value=None), \
-                 mock.patch.dict(os.environ, {"LOCALAPPDATA": local}), \
-                 mock.patch.object(Path, "exists", lambda self: False):
+                mock.patch.dict(os.environ, {"LOCALAPPDATA": local}), \
+                mock.patch.object(Path, "exists", lambda self: False):
                 self.assertFalse(llm.ollama_installed())
 
+
+class TestPlainSummary(unittest.TestCase):
+    def test_strips_wordpress_footer(self):
+        text = "Hackers broke into a bank. They took data. The post Bank hacked appeared first on Example.com."
+        self.assertEqual(plain_summary(text), "Hackers broke into a bank. They took data.")
+
+    def test_strips_html(self):
+        text = "<p>Researchers found a flaw in the router firmware that lets attackers take control remotely.</p><p>More.</p>"
+        self.assertEqual(
+            plain_summary(text),
+            "Researchers found a flaw in the router firmware that lets attackers take control remotely.",
+        )
+
+    def test_does_not_split_on_abbreviation(self):
+        text = "U.S. officials said the outage affected millions of customers across several states on Monday. Repairs continue."
+        self.assertTrue(plain_summary(text).endswith("on Monday."))
+
+    def test_empty(self):
+        self.assertEqual(plain_summary(""), "")
+        self.assertEqual(plain_summary(None), "")
+
+    def test_long_text_is_cut_at_a_word(self):
+        out = plain_summary("word " * 200)
+        self.assertLessEqual(len(out), 241)
+        self.assertTrue(out.endswith("…"))
+
+class TestOllamaPull(unittest.TestCase):
+    def setUp(self):
+        ollama_pull._reset()
+
+    def _fake(self, lines):
+        fake = mock.Mock(ok=True)
+        fake.iter_lines.return_value = lines
+        return fake
+
+    def test_progress_then_done(self):
+        lines = [b'{"status":"pulling manifest"}',
+                b'{"status":"pulling abc","total":200,"completed":50}',
+                b'{"status":"success"}']
+        with mock.patch("ollama_pull.requests.post", return_value=self._fake(lines)):
+            ollama_pull._run("llama3.2:3b")
+        snap = ollama_pull.snapshot()
+        self.assertEqual(snap["status"], "done")
+        self.assertEqual(snap["percent"], 100)
+
+    def test_ollama_not_running(self):
+        with mock.patch("ollama_pull.requests.post", side_effect=requests.ConnectionError()):
+            ollama_pull._run("llama3.2:3b")
+        snap = ollama_pull.snapshot()
+        self.assertEqual(snap["status"], "failed")
+        self.assertIn("isn't running", snap["error"])
+
+    def test_error_line_in_stream_fails_the_job(self):
+        lines = [b'{"error":"pull model manifest: file does not exist"}']
+        with mock.patch("ollama_pull.requests.post", return_value=self._fake(lines)):
+            ollama_pull._run("nope")
+        self.assertIn("file does not exist", ollama_pull.snapshot()["error"])
+
+    def test_second_start_is_refused_while_running(self):
+        with mock.patch("ollama_pull.threading.Thread"):
+            self.assertTrue(ollama_pull.start("m"))
+            self.assertFalse(ollama_pull.start("m"))
 
 if __name__ == "__main__":
     unittest.main()
