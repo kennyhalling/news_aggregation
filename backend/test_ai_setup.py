@@ -38,6 +38,8 @@ import llm
 from site_fetching import Article
 from summaries import plain_summary
 import ollama_pull
+from site_fetching import SiteResult, Article, summarize_result
+import refresh
 
 # llm.py loads backend/.env when imported. Make sure a real key in there can't leak into tests.
 for _name in ("ANTHROPIC_API_KEY", "NEWS_APP_PROVIDER", "NEWS_APP_OLLAMA_URL"):
@@ -145,6 +147,14 @@ class Base(unittest.TestCase):
 
         db.init_db()
         self.client = TestClient(api.app)
+
+    def test_source_test_reports_reason_and_does_not_add_the_source(self):
+        fake = SiteResult(source="x.com", method="none", problem="paywalled")
+        with mock.patch("api.fetch_from_site", return_value=fake):
+            r = self.client.post("/sources/test", json={"url": "x.com"})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["status"], "paywalled")
+        self.assertEqual(self.client.get("/sources").json(), [])
 
 
 class TestStoredSettings(Base):
@@ -510,6 +520,48 @@ class TestOllamaPull(unittest.TestCase):
         with mock.patch("ollama_pull.threading.Thread"):
             self.assertTrue(ollama_pull.start("m"))
             self.assertFalse(ollama_pull.start("m"))
+
+class TestCatalog(unittest.TestCase):
+    def setUp(self):
+        self.entries = json.loads((Path(__file__).parent / "recommended_sources.json").read_text("utf-8"))
+
+    def test_every_entry_is_complete(self):
+        for e in self.entries:
+            self.assertIn(e["category"], {"cybersecurity", "tech", "science", "world"})
+            self.assertTrue(e["description"].strip(), f"{e['name']} has no description")
+            self.assertTrue(e["last_verified"])
+
+    def test_has_enough_cybersecurity_sources(self):
+        self.assertGreaterEqual(sum(1 for e in self.entries if e["category"] == "cybersecurity"), 15)
+
+
+class TestSummarizeResult(unittest.TestCase):
+    def test_each_problem_has_its_own_status_and_reason(self):
+        for problem, word in [("paywalled", "subscription"), ("blocked", "blocks"),
+                            ("robots", "robots.txt"), ("unreachable", "connect")]:
+            status, reason = summarize_result(SiteResult(source="x", method="none", problem=problem))
+            self.assertEqual(status, problem)
+            self.assertIn(word, reason)
+
+    def test_http_error_reports_the_code(self):
+        status, reason = summarize_result(SiteResult(source="x", method="none", problem="http_500"))
+        self.assertEqual(status, "error")
+        self.assertIn("500", reason)
+
+    def test_ok_has_no_reason(self):
+        a = Article(url="u", headline="h", source="s", published=datetime.now(timezone.utc))
+        self.assertEqual(summarize_result(SiteResult(source="s", method="rss", articles=[a])), ("ok", None))
+
+    def test_no_feed_vs_quiet(self):
+        self.assertEqual(summarize_result(SiteResult(source="s", method="none"))[0], "no_feed")
+        self.assertEqual(summarize_result(SiteResult(source="s", method="rss"))[0], "quiet")
+
+class TestFetchOne(unittest.TestCase):
+    def test_crash_is_returned_not_raised(self):
+        with mock.patch("refresh.fetch_from_site", side_effect=RuntimeError("boom")):
+            src, result, err = refresh._fetch_one({"url": "https://x.com/", "name": "x.com"}, datetime.now(timezone.utc), datetime.now(timezone.utc))
+        self.assertIsNone(result)
+        self.assertIn("boom", str(err))
 
 if __name__ == "__main__":
     unittest.main()

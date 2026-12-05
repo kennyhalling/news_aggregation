@@ -23,14 +23,23 @@ import matching
 from llm import LLMClient, LLMError
 from site_fetching import enrich_article, fetch_from_site
 # Import necessary objects and functions from others files in the folder
+from concurrent.futures import as_completed, ThreadPoolExecutor
+from site_fetching import summarize_result
 
 MAX_AI_ARTICLES = 40
+FETCH_WORKERS = 8
 
 _jobs: dict[str, dict] = {}
 # dictionary of jobs that will run threads
 _lock = threading.Lock()
 # protects _jobs; the worker and API threads both touch it
 
+def _fetch_one(src: dict, after: datetime, before: datetime):
+    """Runs in a worker thread. Network only: never touches the database."""
+    try:
+        return src, fetch_from_site(src["url"], after, before), None
+    except Exception as e:
+        return src, None, e
 
 def _snapshot(job: dict) -> dict:
     return {**job, "notes": list(job["notes"])}
@@ -158,18 +167,21 @@ def _run(job_id: str) -> None:
 
         # 1. Fetch every approved source (progress 0% -> 50%)
         new_total = 0
-        for i, src in enumerate(sources, start=1):
-            _update(job_id, message=f"Fetching {src['name']} ({i} of {len(sources)})",
-                    progress=0.5 * (i - 1) / len(sources))
-            try:
-                result = fetch_from_site(src["url"], after, before)
-            except Exception as e:  # one broken site must not kill the whole run
-                _note(job_id, f"{src['name']}: failed ({e})")
-                continue
-            new_total += db.upsert_articles(result.articles)
-            db.mark_source_fetched(src["id"], result.method)
-            for note in result.notes:
-                _note(job_id, f"{src['name']}: {note}")
+        with ThreadPoolExecutor(max_workers=FETCH_WORKERS) as pool:
+            futures = [pool.submit(_fetch_one, s, after, before) for s in sources]
+            for done_n, future in enumerate(as_completed(futures), start=1):
+                src, result, err = future.result()
+                _update(job_id, message=f"Fetched {done_n} of {len(sources)} sources",
+                        progress=0.5 * done_n / len(sources))
+                if err is not None:
+                    db.mark_source_fetched(src["id"], "none", "error", f"Something went wrong reading this site ({err}).")
+                    _note(job_id, f"{src['name']}: failed ({err})")
+                    continue
+                new_total += db.upsert_articles(result.articles)
+                status, reason = summarize_result(result)
+                db.mark_source_fetched(src["id"], result.method, status, reason)
+                for note in result.notes:
+                    _note(job_id, f"{src['name']}: {note}")
 
         # 2. Keyword baseline
         _update(job_id, message="Matching topics…", progress=0.5)

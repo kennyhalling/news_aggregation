@@ -27,6 +27,7 @@ from typing import Optional
 from urllib.parse import urljoin, urlparse, urlunparse
 from urllib.robotparser import RobotFileParser
 # urllib is a library that helps deal with urls and associated data like the robots.txt files of websites
+import threading
 
 import feedparser
 # parse Atom and RSS feeds
@@ -56,6 +57,8 @@ MAX_SITEMAPS = 30
 session = requests.Session()
 session.headers.update(HEADERS)
 # Creates one shared connection object that all requests use with the same header
+_domain_locks: dict[str, threading.Lock] = {}
+_registry_lock = threading.Lock()
 
 # classes --------------------------------------------------------------------
 
@@ -83,6 +86,10 @@ class SiteResult:
 # Class that defines the information pulled from a site and how it was obtained
 
 # helpers ------------------------------------------------------------------------
+
+def _domain_lock(domain: str) -> threading.Lock:
+    with _registry_lock:
+        return _domain_locks.setdefault(domain, threading.Lock())
 
 def ensure_utc(dt: datetime) -> datetime:
     if dt.tzinfo is None:
@@ -165,22 +172,24 @@ def polite_get(url: str, params: Optional[dict] = None, timeout: int = 15) -> Op
         return None
 
     domain = urlparse(url).netloc
-    wait = REQUEST_DELAY - (time.monotonic() - _last_request.get(domain, 0.0))
-    if wait > 0:
-        time.sleep(wait)
-
-    try:
-        resp = session.get(url, params=params, timeout=timeout)
-    except requests.RequestException as e:
-        print(f" request failed for {url}: {e}")
-        resp = None
-    _last_request[domain] = time.monotonic()
+    with _domain_lock(domain):
+        wait = REQUEST_DELAY - (time.monotonic() - _last_request.get(domain, 0.0))
+        if wait > 0:
+            time.sleep(wait)
+        try:
+            resp = session.get(url, params=params, timeout=timeout)
+        except requests.RequestException as e:
+            print(f" request failed for {url}: {e}")
+            resp = None
+        _last_request[domain] = time.monotonic()
     return resp
 # First checks if robots.txt allows fetching and then fetches raw data if it can
 
 def fetch_homepage(site_url: str) -> tuple[Optional[BeautifulSoup], Optional[str]]:
     resp = polite_get(site_url, timeout=10)
     if resp is None:
+        if not get_robots(site_url).can_fetch(USER_AGENT_TOKEN, site_url):
+            return None, "robots"    
         return None, "unreachable"          # timeout, network error, or robots.txt
     if resp.status_code == 402:
         return None, "paywalled"            # 402 = Payment Required
@@ -415,6 +424,30 @@ def filter_by_date(articles: list[Article], after: datetime, before: datetime) -
 # Filters list of articles to be within a certain timeframe
 
 # Orchestrator ---------------------------------------------------------------------------------------------
+PROBLEM_NOTES = {
+    "paywalled": "This site requires a subscription, so its articles can't be read.",
+    "blocked": "This site blocks automated readers.",
+    "robots": "This site's robots.txt asks automated readers to stay away, so the app respects that.",
+    "unreachable": "Couldn't connect to this site. It may be down, very slow, or offline.",
+}
+
+def problem_note(problem: Optional[str]) -> str:
+    if problem in PROBLEM_NOTES:
+        return PROBLEM_NOTES[problem]
+    if problem and problem.startswith("http_"):
+        return f"The site returned an error (HTTP {problem[5:]})."
+    return "Something went wrong reading this site."
+
+
+def summarize_result(result: SiteResult) -> tuple[str, Optional[str]]:
+    """(status, plain-language reason). The reason is None when everything worked."""
+    if result.problem:
+        return (result.problem if result.problem in PROBLEM_NOTES else "error"), problem_note(result.problem)
+    if result.articles:
+        return "ok", None
+    if result.method == "none":
+        return "no_feed", "No WordPress API, feed, or sitemap with articles was found on this site."
+    return "quiet", "This site's feed works, but nothing was published in this timeframe."
 
 def fetch_from_site(site_url: str, after: datetime, before: datetime,
                     topic: Optional[str] = None) -> SiteResult:
@@ -425,12 +458,7 @@ def fetch_from_site(site_url: str, after: datetime, before: datetime,
     soup, problem = fetch_homepage(site_url)
     if soup is None:
         result.problem = problem
-        notes = {
-            "paywalled": "This site requires a subscription.",
-            "blocked": "This site blocks automated readers.",
-            "unreachable": "Couldn't reach this site, or its robots.txt disallows it.",
-        }
-        result.notes.append(notes.get(problem, f"The site returned an error ({problem})."))
+        result.notes.append(problem_note(problem))
         return result
 
     # Try Wordpress API

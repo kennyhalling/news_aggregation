@@ -1,0 +1,359 @@
+[
+  {
+    "name": "arstechnica.com",
+    "url": "https://arstechnica.com/",
+    "category": "cybersecurity",
+    "description": "Reporting on technology and science.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "bleepingcomputer.com",
+    "url": "https://www.bleepingcomputer.com/",
+    "category": "cybersecurity",
+    "description": "Technology News",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "blog.talosintelligence.com",
+    "url": "https://blog.talosintelligence.com/",
+    "category": "cybersecurity",
+    "description": "Threat intelligence research and analysis",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "cisa.gov",
+    "url": "https://www.cisa.gov/",
+    "category": "cybersecurity",
+    "description": "Cybersecurity & Infrastructure Security Agency; US government branch for addressing cybersecurity.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "cyberscoop.com",
+    "url": "https://www.cyberscoop.com/",
+    "category": "cybersecurity",
+    "description": "Breaking cybersecurity news",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "cybersecuritynews.com",
+    "url": "https://cybersecuritynews.com/",
+    "category": "cybersecurity",
+    "description": "News focused on cybersecurity, hacks, and vulnerability analysis",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "darkreading.com",
+    "url": "https://www.darkreading.com/",
+    "category": "cybersecurity",
+    "description": "News on cybersecurity threats",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "isc.sans.edu",
+    "url": "https://isc.sans.edu/",
+    "category": "cybersecurity",
+    "description": "Internet Storm Center; monitors malicious internet activity.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "itpro.com",
+    "url": "https://www.itpro.com/",
+    "category": "cybersecurity",
+    "description": "Bi-monthly enterprise magazine",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "krebsonsecurity.com",
+    "url": "https://krebsonsecurity.com/",
+    "category": "cybersecurity",
+    "description": "Cybersecurity blog run by Brian Krebs.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "malwarebytes.com",
+    "url": "https://www.malwarebytes.com/",
+    "category": "cybersecurity",
+    "description": "Cybersecurity software company with a cybersecurity blog",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "news.sophos.com",
+    "url": "https://news.sophos.com/",
+    "category": "cybersecurity",
+    "description": "Cybersecurity software company with a cybersecurity blog",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "schneier.com",
+    "url": "https://www.schneier.com/",
+    "category": "cybersecurity",
+    "description": "Security blog run by Bruce Schneier",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "scmagazine.com",
+    "url": "https://www.scmagazine.com/",
+    "category": "cybersecurity",
+    "description": "Cybersecurity magazine.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "troyhunt.com",
+    "url": "https://www.troyhunt.com/",
+    "category": "cybersecurity",
+    "description": "Cybersecurity blog run by Troy Hunt",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "unit42.paloaltonetworks.com",
+    "url": "https://unit42.paloaltonetworks.com/",
+    "category": "cybersecurity",
+    "description": "Cybersecurity company with a blog on cybersecurity.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "carbonbrief.org",
+    "url": "https://www.carbonbrief.org/",
+    "category": "science",
+    "description": "Climate science and policy publication.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "e360.yale.edu",
+    "url": "https://e360.yale.edu/",
+    "category": "science",
+    "description": "Online magazine focused on environmental journalism.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "insideclimatenews.org",
+    "url": "https://insideclimatenews.org/",
+    "category": "science",
+    "description": "Non-profit news organization reporting on climate change.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "kffhealthnews.org",
+    "url": "https://kffhealthnews.org/",
+    "category": "science",
+    "description": "News about health issues and policy.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "nasa.gov",
+    "url": "https://www.nasa.gov/",
+    "category": "science",
+    "description": "National Aeronautics and Space Administraction: News regarding space exploration and scientific discovery.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "nature.com",
+    "url": "https://www.nature.com/",
+    "category": "science",
+    "description": "A multidisciplinary scientific journal.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "newscientist.com",
+    "url": "https://www.newscientist.com/",
+    "category": "science",
+    "description": "News from science, technology, health, and the environment.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "quantamagazine.org",
+    "url": "https://www.quantamagazine.org/",
+    "category": "science",
+    "description": "Mathematics, physics, biology, and computer science research.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "sciencenews.org",
+    "url": "https://www.sciencenews.org/",
+    "category": "science",
+    "description": "News regarding scientific advances and science policy.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "usgs.gov",
+    "url": "https://www.usgs.gov/",
+    "category": "science",
+    "description": "United States Geological Survey; leads effort on mapping mineral resources.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "9to5mac.com",
+    "url": "https://9to5mac.com/",
+    "category": "tech",
+    "description": "News covering Apple Inc. and its products.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "cnet.com",
+    "url": "https://www.cnet.com/",
+    "category": "tech",
+    "description": "Media website follwoing technology.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "daringfireball.net",
+    "url": "https://daringfireball.net/",
+    "category": "tech",
+    "description": "Tech blog hosted by John Gruber.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "engineering.fb.com",
+    "url": "https://engineering.fb.com/",
+    "category": "tech",
+    "description": "Technical news from the Meta corporation (Facebook).",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "github.blog",
+    "url": "https://github.blog/",
+    "category": "tech",
+    "description": "Blog from the GitHub development platform.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "hackaday.com",
+    "url": "https://hackaday.com/",
+    "category": "tech",
+    "description": "Web magazine following hacks.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "lwn.net",
+    "url": "https://lwn.net/",
+    "category": "tech",
+    "description": "Linux-focused web magazine.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "netflixtechblog.com",
+    "url": "https://netflixtechblog.com/",
+    "category": "tech",
+    "description": "Official engineering journal from Netflix.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "simonwillison.net",
+    "url": "https://simonwillison.net/",
+    "category": "tech",
+    "description": "Tech blog hosted by Simon Willison",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "smashingmagazine.com",
+    "url": "https://www.smashingmagazine.com/",
+    "category": "tech",
+    "description": "Online publication from web developers and designers.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "technologyreview.com",
+    "url": "https://www.technologyreview.com/",
+    "category": "tech",
+    "description": "Bimonthly technology magazine published by MIT.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "zdnet.com",
+    "url": "https://www.zdnet.com/",
+    "category": "tech",
+    "description": "Business technology news website.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "africanews.com",
+    "url": "https://www.africanews.com/",
+    "category": "world",
+    "description": "Breaking news from Africa.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "aljazeera.com",
+    "url": "https://www.aljazeera.com/",
+    "category": "world",
+    "description": "News from the Middle East",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "chicagotribune.com",
+    "url": "https://www.chicagotribune.com/",
+    "category": "world",
+    "description": "Daily newspaper based in Chicago, Illinois.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "denverpost.com",
+    "url": "https://www.denverpost.com/",
+    "category": "world",
+    "description": "Daily newspaper based in Denver, Colorado.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "independent.co.uk",
+    "url": "https://www.independent.co.uk/",
+    "category": "world",
+    "description": "UK branch of the Independent newspaper.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "japantimes.co.jp",
+    "url": "https://www.japantimes.co.jp/",
+    "category": "world",
+    "description": "Breaking news from Japan",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "latimes.com",
+    "url": "https://www.latimes.com/",
+    "category": "world",
+    "description": "Daily newspaper based in Los Angeles, California",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "motherjones.com",
+    "url": "https://www.motherjones.com/",
+    "category": "world",
+    "description": "Non-profit American progressive magazine.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "nbcnews.com",
+    "url": "https://www.nbcnews.com/",
+    "category": "world",
+    "description": "News division of American broadcast network NBC",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "propublica.org",
+    "url": "https://www.propublica.org/",
+    "category": "world",
+    "description": "American non-profit investigative journalism.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "texastribune.org",
+    "url": "https://www.texastribune.org/",
+    "category": "world",
+    "description": "Politics and policy news.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "theguardian.com",
+    "url": "https://www.theguardian.com/",
+    "category": "world",
+    "description": "British daily newspaper.",
+    "last_verified": "2026-12-04"
+  },
+  {
+    "name": "thehindu.com",
+    "url": "https://www.thehindu.com/",
+    "category": "world",
+    "description": "News from India.",
+    "last_verified": "2026-12-04"
+  }
+]

@@ -50,6 +50,7 @@ export const api = {
   getSources: () => request("/sources"),
   addSource: (url) => request("/sources", { method: "POST", body: { url } }),
   deleteSource: (id) => request(`/sources/${id}`, { method: "DELETE" }),
+  testSource: (url) => request("/sources/test", { method: "POST", body: { url } }),
 
   // settings
   getSettings: () => request("/settings"),

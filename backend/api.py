@@ -20,6 +20,7 @@ import keystore
 import llm
 import refresh
 import ollama_pull
+from site_fetching import fetch_from_site, summarize_result
 
 APP_TOKEN = os.environ.get("NEWS_APP_TOKEN")
 
@@ -65,6 +66,8 @@ class SourceOut(BaseModel):
     name: str
     last_method: Optional[str] = None
     last_fetched_at: Optional[str] = None
+    last_status: Optional[str] = None
+    last_error: Optional[str] = None 
 
 class SettingsModel(BaseModel):
     days_back: int = Field(ge=1, le=365)
@@ -131,6 +134,14 @@ class JobOut(BaseModel):
     new_articles: int
     started_at: datetime
     finished_at: Optional[datetime] = None
+
+class SourceTestOut(BaseModel):
+    ok: bool
+    status: str
+    message: str
+    method: str
+    count: int
+    sample: list[str]
 
 # ---------------------------------------------------------------- health (no token needed)
 
@@ -359,9 +370,36 @@ def diagnostics():
         "counts": {"topics": len(db.list_topics()), "sources": len(sources),
                 "articles": db.count_articles()},
         "sources": [{"name": s["name"], "last_method": s["last_method"],
-                "last_fetched_at": s["last_fetched_at"]} for s in sources],
+                "last_fetched_at": s["last_fetched_at"], "last_status": s["last_status"]} for s in sources],
         "last_refresh": refresh.latest_job(),
     }
 
+@router.post("/sources/test", response_model=SourceTestOut)
+def test_source(body: SourceIn):
+    try:
+        url, _ = normalize_source_url(body.url)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+    before = datetime.now(timezone.utc)
+    after = before - timedelta(days=7)           # a quick test, not your full timeframe
+    try:
+        result = fetch_from_site(url, after, before)
+    except Exception as e:
+        return {"ok": False, "status": "error", "message": f"Something went wrong testing this site ({e}).",
+                "method": "none", "count": 0, "sample": []}
+
+    status, reason = summarize_result(result)
+    existing = db.get_source_by_url(url)
+    if existing:
+        db.mark_source_fetched(existing["id"], result.method, status, reason)
+    return {
+        "ok": status == "ok",
+        "status": status,
+        "message": f"Works: found {len(result.articles)} articles from the past 7 days." if status == "ok" else reason,
+        "method": result.method,
+        "count": len(result.articles),
+        "sample": [a.headline for a in result.articles[:3]],
+    }
 
 app.include_router(router)

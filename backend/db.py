@@ -40,6 +40,8 @@ CREATE TABLE IF NOT EXISTS sources (
     name             TEXT NOT NULL,          -- the domain; matches articles.source
     last_method      TEXT,                   -- 'wordpress', 'rss', 'rss+sitemap', ...
     last_fetched_at  TEXT,
+    last_status      TEXT,                   -- ok | paywalled | blocked | robots | unreachable | error | no_feed | quiet
+    last_error       TEXT,                   -- plain-language reason; NULL when ok
     created_at       TEXT NOT NULL
 );
 
@@ -130,6 +132,10 @@ def _migrate(conn: sqlite3.Connection) -> None:
     for column in ("ai_summary", "ai_status", "ai_topics_key", "ai_model"):
         if column not in existing:
             conn.execute(f"ALTER TABLE articles ADD COLUMN {column} TEXT")
+        source_cols = {row["name"] for row in conn.execute("PRAGMA table_info(sources)")}
+    for column in ("last_status", "last_error"):
+        if column not in source_cols:
+            conn.execute(f"ALTER TABLE sources ADD COLUMN {column} TEXT")
 
     # article_topics originally keyed on (article_id, topic_id) only, which stopped a keyword
     # match and an AI match for the same topic from coexisting. Rebuild it with 'method' in the key.
@@ -189,7 +195,7 @@ def delete_topic(topic_id: int) -> bool:
 def list_sources() -> list[dict]:
     with get_conn() as conn:
         rows = conn.execute(
-            "SELECT id, url, name, last_method, last_fetched_at FROM sources ORDER BY name"
+            "SELECT id, url, name, last_method, last_fetched_at, last_status, last_error FROM sources ORDER BY name"
         ).fetchall()
     return [dict(r) for r in rows]
 
@@ -211,12 +217,19 @@ def delete_source(source_id: int) -> bool:
         return conn.execute("DELETE FROM sources WHERE id = ?", (source_id,)).rowcount > 0
 
 
-def mark_source_fetched(source_id: int, method: str) -> None:
+def mark_source_fetched(source_id: int, method: str, status: Optional[str] = None,
+                        error: Optional[str] = None) -> None:
     with get_conn() as conn:
         conn.execute(
-            "UPDATE sources SET last_method = ?, last_fetched_at = ? WHERE id = ?",
-            (method, now_iso(), source_id),
+            "UPDATE sources SET last_method = ?, last_fetched_at = ?, last_status = ?, last_error = ? WHERE id = ?",
+            (method, now_iso(), status, error, source_id),
         )
+
+
+def get_source_by_url(url: str) -> Optional[dict]:
+    with get_conn() as conn:
+        row = conn.execute("SELECT id, url, name FROM sources WHERE url = ?", (url,)).fetchone()
+    return dict(row) if row else None
 
 # ---------------------------------------------------------------- settings
 

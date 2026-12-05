@@ -91,6 +91,7 @@ export default function SettingsPage() {
   const [draft, setDraft] = useState(null); // what the dropdowns currently show
   const [status, setStatus] = useState(null);
   const [error, setError] = useState(null);
+  const [testingId, setTestingId] = useState(null);
 
   useEffect(() => {
     Promise.all([api.getTopics(), api.getSources(), api.getSettings()])
@@ -117,9 +118,23 @@ export default function SettingsPage() {
     }
   }
 
+  async function testSource(s) {
+    setTestingId(s.id);
+    try {
+      const r = await api.testSource(s.url);
+      setSources((current) => current.map((x) => x.id === s.id
+        ? { ...x, last_method: r.method, last_status: r.status, last_error: r.ok ? null : r.message }
+        : x));
+    } catch (e) {
+      // leave the old status alone
+    }
+    setTestingId(null);
+  }
+
   async function addSource(url) {
     const source = await api.addSource(url);
     setSources((current) => [...current, source].sort((a, b) => a.name.localeCompare(b.name)));
+    testSource(source);          // no await: the test runs while the form is free again
   }
 
   async function removeSource(id) {
@@ -189,12 +204,15 @@ export default function SettingsPage() {
               <div>
                 <strong>{s.name}</strong>
                 <span className="muted small">
-                  {s.last_method ? ` · last fetched via ${s.last_method}` : " · not fetched yet"}
+                  {testingId === s.id ? " · testing…"
+                    : s.last_method ? ` · last fetched via ${s.last_method}` : " · not fetched yet"}
                 </span>
+                {s.last_error && <div className="error-text small">{s.last_error}</div>}
               </div>
-              <button className="link-btn" onClick={() => removeSource(s.id)}>
-                Remove
-              </button>
+              <div>
+                <button className="link-btn" onClick={() => testSource(s)} disabled={testingId === s.id}>Test</button>
+                <button className="link-btn" onClick={() => removeSource(s.id)}>Remove</button>
+              </div>
             </li>
           ))}
         </ul>

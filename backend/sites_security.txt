@@ -1,0 +1,26 @@
+# extra cybersecurity candidates; expect some to fail
+www.welivesecurity.com | security
+grahamcluley.com | security
+www.cyberscoop.com | security
+www.infosecurity-magazine.com | security
+www.malwarebytes.com | security
+blog.talosintelligence.com | security
+unit42.paloaltonetworks.com | security
+securelist.com | security
+www.theregister.com | security
+news.sophos.com | security
+nakedsecurity.sophos.com | security
+www.cybersecuritydive.com | security
+portswigger.net | security
+googleprojectzero.blogspot.com | security
+thedfirreport.com | security
+www.databreaches.net | security
+www.csoonline.com | security
+www.scmagazine.com | security
+arstechnica.com | security
+www.crimsonvista.com/blog/ | security
+www.cisa.gov/news-events/cybersecurity-advisories | security
+cybersecuritynews.com | security
+www.securityweek.com | security
+www.darkreading.com | security
+www.itpro.com/cybersecurity | security
