@@ -4,6 +4,7 @@ import FeedPage from "./components/FeedPage";
 import SavedPage from "./components/SavedPage";
 import SettingsPage from "./components/SettingsPage";
 import RefreshBanner from "./components/RefreshBanner";
+import Wizard from "./components/Wizard";
 
 const PAGES = [
   { id: "feed", label: "Feed" },
@@ -18,6 +19,8 @@ export default function App() {
   const [job, setJob] = useState(null); // the current/most recent refresh job from the backend
   const [refreshError, setRefreshError] = useState(null);
   const [feedVersion, setFeedVersion] = useState(0); // bumped when a refresh finishes -> Feed reloads
+  const [onboarded, setOnboarded] = useState(null);   // null = still checking
+  const [gateError, setGateError] = useState(null);
 
   // The job lives here (not inside FeedPage) so progress keeps updating even if the
   // user switches to another tab while a refresh is running. This is called
@@ -51,9 +54,26 @@ export default function App() {
     return () => clearInterval(timer);
   }, [isRunning, job?.id]);
 
+  useEffect(() => {
+    api.getOnboarding().then((r) => setOnboarded(r.completed)).catch((e) => setGateError(e.message));
+  }, []);
+
   function dismissBanner() {
     setJob(null);
     setRefreshError(null);
+  }
+
+  if (gateError) return <div className="empty error-text">{gateError}</div>;
+  if (onboarded === null) return <div className="empty muted">Loading…</div>;
+  if (!onboarded) {
+    return (
+      <div className="app">
+        <main>
+          <Wizard job={job} isRunning={isRunning} onRefresh={handleRefresh}
+                  onFinish={() => { setOnboarded(true); setFeedVersion((v) => v + 1); }} />
+        </main>
+      </div>
+    );
   }
 
   return (

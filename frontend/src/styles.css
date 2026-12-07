@@ -375,3 +375,16 @@ input[type="text"] {
 .success-text {
   color: var(--success);
 }
+
+/* ---------- first-run wizard ---------- */
+.wizard { max-width: 760px; margin: 0 auto; padding: 24px 16px; }
+.wizard-steps { display: flex; gap: 8px; margin-bottom: 20px; }
+.wizard-step { flex: 1; padding-bottom: 6px; border-bottom: 3px solid var(--border); font-size: 0.8rem; color: var(--muted); }
+.wizard-step.active { border-color: var(--accent); color: var(--text); font-weight: 600; }
+.wizard-step.done { border-color: var(--success); }
+.wizard-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; }
+.chip-btn { background: var(--surface); color: var(--text); border: 1px solid var(--border); font-size: 0.9rem; padding: 4px 12px; border-radius: 999px; cursor: pointer; }
+.chip-btn.selected { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.rec-group h4 { margin: 16px 0 4px; }
+.rec-row { display: flex; gap: 8px; align-items: flex-start; padding: 6px 0; border-top: 1px solid var(--border); }
+.rec-main { flex: 1; }

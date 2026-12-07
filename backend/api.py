@@ -21,6 +21,7 @@ import llm
 import refresh
 import ollama_pull
 from site_fetching import fetch_from_site, summarize_result
+import catalog
 
 APP_TOKEN = os.environ.get("NEWS_APP_TOKEN")
 
@@ -143,6 +144,13 @@ class SourceTestOut(BaseModel):
     count: int
     sample: list[str]
 
+class CatalogEntry(BaseModel):
+    name: str
+    url: str
+    category: str
+    description: str
+    last_verified: str
+
 # ---------------------------------------------------------------- health (no token needed)
 
 @app.get("/health")
@@ -206,6 +214,10 @@ def create_source(body: SourceIn):
 def remove_source(source_id: int):
     if not db.delete_source(source_id):
         raise HTTPException(404, "Source not found")
+
+@router.get("/sources/recommended", response_model=list[CatalogEntry])
+def recommended_sources():
+    return catalog.load_catalog()
 
 # ---------------------------------------------------------------- settings
 

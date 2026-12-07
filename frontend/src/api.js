@@ -82,4 +82,8 @@ export const api = {
   getOllama: () => request("/ai/ollama"),
   startOllamaPull: () => request("/ai/ollama/pull", { method: "POST" }),
   getOllamaPull: () => request("/ai/ollama/pull"),
+
+  getOnboarding: () => request("/onboarding"),
+  setOnboarding: (completed) => request("/onboarding", { method: "PUT", body: { completed } }),
+  getRecommended: () => request("/sources/recommended"),
 };

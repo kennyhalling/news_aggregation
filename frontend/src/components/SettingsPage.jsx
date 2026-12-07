@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import AISettings from "./AISettings";
+import AddForm from "./AddForm";
 
 const DAY_OPTIONS = [1, 3, 7, 14, 30, 60, 90];
 const STORY_OPTIONS = [10, 20, 50, 100, 200];
@@ -8,46 +9,6 @@ const STORY_OPTIONS = [10, 20, 50, 100, 200];
 // If the saved value isn't one of the presets (say, set through /docs), still show it.
 function withCurrent(options, value) {
   return options.includes(value) ? options : [...options, value].sort((a, b) => a - b);
-}
-
-// A small reusable "type something and press Add" form. `onAdd` may throw; we show the message.
-function AddForm({ placeholder, buttonLabel, onAdd }) {
-  const [value, setValue] = useState("");
-  const [error, setError] = useState(null);
-  const [busy, setBusy] = useState(false);
-
-  async function handleSubmit(event) {
-    event.preventDefault(); // stop the browser's default full-page form submit
-    if (!value.trim()) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await onAdd(value.trim());
-      setValue("");
-    } catch (e) {
-      setError(e.message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <form onSubmit={handleSubmit} className="add-form">
-      <div className="add-row">
-        <input
-          type="text"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder={placeholder}
-          disabled={busy}
-        />
-        <button type="submit" className="primary-btn" disabled={busy || !value.trim()}>
-          {buttonLabel}
-        </button>
-      </div>
-      {error && <p className="error-text">{error}</p>}
-    </form>
-  );
 }
 
 function SupportPanel() {

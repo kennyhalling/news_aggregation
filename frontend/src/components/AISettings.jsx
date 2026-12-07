@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 
-export default function AISettings() {
+export default function AISettings({onChange}) {
     const [config, setConfig] = useState(null);
     const [keyInput, setKeyInput] = useState("");
     const [busy, setBusy] = useState(false);
@@ -13,6 +13,7 @@ export default function AISettings() {
         try { setConfig(await api.getAIConfig()); } catch (e) { setError(e.message); }
     }
     useEffect(() => { load(); }, []);
+    useEffect(() => { if (config && onChange) onChange(config); }, [config]);
 
     async function chooseProvider(p) {
         setError(""); setResult(null);

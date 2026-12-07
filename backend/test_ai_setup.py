@@ -148,6 +148,7 @@ class Base(unittest.TestCase):
         db.init_db()
         self.client = TestClient(api.app)
 
+class TestSourceEndpoints(Base):
     def test_source_test_reports_reason_and_does_not_add_the_source(self):
         fake = SiteResult(source="x.com", method="none", problem="paywalled")
         with mock.patch("api.fetch_from_site", return_value=fake):
@@ -156,6 +157,20 @@ class Base(unittest.TestCase):
         self.assertEqual(r.json()["status"], "paywalled")
         self.assertEqual(self.client.get("/sources").json(), [])
 
+    def test_source_test_saves_the_reason_for_an_existing_source(self):
+        self.client.post("/sources", json={"url": "x.com"})
+        fake = SiteResult(source="x.com", method="none", problem="blocked")
+        with mock.patch("api.fetch_from_site", return_value=fake):
+            self.client.post("/sources/test", json={"url": "x.com"})
+        source = self.client.get("/sources").json()[0]
+        self.assertEqual(source["last_status"], "blocked")
+        self.assertIn("blocks", source["last_error"])
+
+    def test_recommended_sources_are_served(self):
+        r = self.client.get("/sources/recommended")
+        self.assertEqual(r.status_code, 200)
+        self.assertGreaterEqual(len(r.json()), 15)
+        self.assertTrue(all(e["url"].startswith("https://") for e in r.json()))
 
 class TestStoredSettings(Base):
     def test_defaults_for_a_new_install(self):
