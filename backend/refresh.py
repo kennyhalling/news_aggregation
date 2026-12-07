@@ -25,6 +25,7 @@ from site_fetching import enrich_article, fetch_from_site
 # Import necessary objects and functions from others files in the folder
 from concurrent.futures import as_completed, ThreadPoolExecutor
 from site_fetching import summarize_result
+import dedupe
 
 MAX_AI_ARTICLES = 40
 FETCH_WORKERS = 8
@@ -199,8 +200,20 @@ def _run(job_id: str) -> None:
 
         # 4. Keyword baseline again, now that downloaded articles have full text
         _rematch(after, before)
+
+        # 5. Group articles about the same event into stories
+        _update(job_id, message="Grouping duplicate stories…", progress=0.97)
+        try:
+            grouped = dedupe.assign_stories(client)
+            if grouped["articles"]:
+                _note(job_id, f"Grouped {grouped['articles']} new articles into "
+                            f"{grouped['new_stories']} new stories ({grouped['joined']} joined an existing story).")
+        except Exception as e:
+            _note(job_id, f"Couldn't group duplicate stories ({e}).")
+        
         _update(job_id, status="done", progress=1.0, new_articles=new_total,
                 message=f"Done: {new_total} new articles")
+        
     except Exception as e:
         _update(job_id, status="error", message=f"Refresh failed: {e}")
     finally:

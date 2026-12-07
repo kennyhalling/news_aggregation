@@ -70,6 +70,23 @@ CREATE TABLE IF NOT EXISTS articles (
 );
 CREATE INDEX IF NOT EXISTS idx_articles_published ON articles(published);
 
+-- One row per real-world event. article_story says which articles report it.
+CREATE TABLE IF NOT EXISTS stories (
+    id               INTEGER PRIMARY KEY,
+    headline         TEXT NOT NULL,        -- the oldest article's headline
+    first_published  TEXT NOT NULL,
+    last_published   TEXT NOT NULL,
+    created_at       TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS article_story (
+    article_id  INTEGER PRIMARY KEY REFERENCES articles(id) ON DELETE CASCADE,
+    story_id    INTEGER NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
+    method      TEXT NOT NULL DEFAULT 'new'   -- 'new' (started the story), 'title', or 'ai'
+);
+
+CREATE INDEX IF NOT EXISTS idx_article_story_story ON article_story(story_id);
+
 -- Which topics an article matched. 'method' records who decided ('keyword' now, 'agent' later).
 CREATE TABLE IF NOT EXISTS article_topics (
     article_id  INTEGER NOT NULL REFERENCES articles(id) ON DELETE CASCADE,
@@ -527,3 +544,67 @@ def save_ai_result(article_id: int, summary: str, topic_ids: list[int], key: str
 def count_articles() -> int:
     with get_conn() as conn:
         return conn.execute("SELECT COUNT(*) FROM articles").fetchone()[0]
+
+# ---------------------------------------------------------------- stories
+
+def articles_without_story() -> list[dict]:
+    """Articles with a real headline that are not in a story yet, oldest first."""
+    with get_conn() as conn:
+        rows = conn.execute(
+            """SELECT a.id, a.headline, a.source, a.published
+                FROM articles a LEFT JOIN article_story s ON s.article_id = a.id
+                WHERE s.article_id IS NULL AND a.headline_is_placeholder = 0
+                ORDER BY a.published ASC, a.id ASC"""
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+def stories_since(after: Optional[datetime]) -> list[dict]:
+    """Stories that began on or after `after` (all of them if None), each with the set of
+    sources already in it, so the grouping code can enforce one article per source."""
+    with get_conn() as conn:
+        if after is None:
+            rows = conn.execute("SELECT id, headline, first_published FROM stories").fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT id, headline, first_published FROM stories WHERE first_published >= ?",
+                (to_iso(after),),
+            ).fetchall()
+        sources: dict[int, set] = {}
+        for m in conn.execute(
+            "SELECT s.story_id, a.source FROM article_story s JOIN articles a ON a.id = s.article_id"
+        ):
+            sources.setdefault(m["story_id"], set()).add(m["source"])
+    return [
+        {"id": r["id"], "headline": r["headline"], "first_published": from_iso(r["first_published"]),
+            "sources": sources.get(r["id"], set())}
+        for r in rows
+    ]
+
+def create_story(article_id: int, headline: str, published: str) -> int:
+    with get_conn() as conn:
+        cur = conn.execute(
+            "INSERT INTO stories (headline, first_published, last_published, created_at) VALUES (?, ?, ?, ?)",
+            (headline, published, published, now_iso()),
+        )
+        conn.execute(
+            "INSERT INTO article_story (article_id, story_id, method) VALUES (?, ?, 'new')",
+            (article_id, cur.lastrowid),
+        )
+        return cur.lastrowid
+
+def add_to_story(article_id: int, story_id: int, method: str, published: str) -> None:
+    with get_conn() as conn:
+        conn.execute(
+            "INSERT INTO article_story (article_id, story_id, method) VALUES (?, ?, ?)",
+            (article_id, story_id, method),
+        )
+        conn.execute(
+            "UPDATE stories SET first_published = MIN(first_published, ?), "
+            "last_published = MAX(last_published, ?) WHERE id = ?",
+            (published, published, story_id),
+        )
+
+
+def prune_empty_stories() -> None:
+    with get_conn() as conn:
+        conn.execute("DELETE FROM stories WHERE id NOT IN (SELECT story_id FROM article_story)")

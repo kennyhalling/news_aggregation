@@ -1,7 +1,7 @@
 {
   "name": "news-aggregator",
   "productName": "News Aggregator",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "News aggregator with optional AI",
   "author": "Kenneth Halling",
   "license": "ISC",
