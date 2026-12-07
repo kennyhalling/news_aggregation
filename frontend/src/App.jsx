@@ -91,6 +91,14 @@ export default function App() {
             </button>
           ))}
         </nav>
+        {window.newsApp?.user && (
+          <div style={{ marginLeft: "auto" }}>
+            <span className="muted small">{window.newsApp.user} · </span>
+            <button className="link-btn" onClick={() => window.newsApp.accounts.logout()}>
+              Log out
+            </button>
+          </div>
+        )}
       </header>
 
       <RefreshBanner job={job} error={refreshError} onDismiss={dismissBanner} />

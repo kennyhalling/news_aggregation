@@ -19,6 +19,13 @@ from keyring.errors import KeyringError, PasswordDeleteError
 SERVICE = "NewsAggregator"
 ACCOUNT = "anthropic_api_key"
 
+def _account() -> str:
+    """Each app account keeps its own key. Electron sets NEWS_APP_PROFILE to the account's id;
+    without it (running in a browser during development, and in tests) the original
+    single-user name is used."""
+    profile = os.environ.get("NEWS_APP_PROFILE", "").strip()
+    return f"{ACCOUNT}:{profile}" if profile else ACCOUNT
+
 
 class KeyStoreError(Exception):
     """The credential vault is missing or refused the request. The message is safe to show."""
@@ -42,7 +49,7 @@ def clean_key(raw: str) -> str:
 def set_api_key(raw: str) -> None:
     key = clean_key(raw)
     try:
-        keyring.set_password(SERVICE, ACCOUNT, key)
+        keyring.set_password(SERVICE, _account(), key)
     except KeyringError as e:
         raise KeyStoreError(
             "Couldn't save the key in this computer's secure storage "
@@ -52,7 +59,7 @@ def set_api_key(raw: str) -> None:
 
 def _stored_key() -> Optional[str]:
     try:
-        return keyring.get_password(SERVICE, ACCOUNT)
+        return keyring.get_password(SERVICE, _account())
     except KeyringError:
         return None  # no usable vault: behave as if nothing is stored
 
@@ -78,7 +85,7 @@ def key_source() -> Optional[str]:
 def delete_api_key() -> None:
     """Remove the stored key. Deleting when there isn't one is not an error."""
     try:
-        keyring.delete_password(SERVICE, ACCOUNT)
+        keyring.delete_password(SERVICE, _account())
     except PasswordDeleteError:
         pass
     except KeyringError as e:

@@ -237,6 +237,17 @@ class TestKeyStore(Base):
         keystore.set_api_key("saved-key")
         self.assertEqual(keystore.get_api_key(), "saved-key")
 
+    def test_each_profile_has_its_own_key(self):
+        with mock.patch.dict(os.environ, {"NEWS_APP_PROFILE": "alice"}):
+            keystore.set_api_key("sk-ant-alice")
+        with mock.patch.dict(os.environ, {"NEWS_APP_PROFILE": "bob"}):
+            self.assertFalse(keystore.has_api_key())          # bob can't see alice's key
+            keystore.set_api_key("sk-ant-bob")
+            keystore.delete_api_key()                         # deleting bob's key...
+        with mock.patch.dict(os.environ, {"NEWS_APP_PROFILE": "alice"}):
+            self.assertEqual(keystore.get_api_key(), "sk-ant-alice")   # ...leaves alice's alone
+        self.assertFalse(keystore.has_api_key())              # no profile: the original slot is empty
+
 
 class TestProviderSelection(Base):
     def test_none_means_no_ai_even_if_a_key_exists(self):
