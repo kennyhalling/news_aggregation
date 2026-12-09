@@ -1,13 +1,7 @@
 """
 Article analyzer: ONE controlled LLM call per article that returns
-  - which of the user's topics the article is substantially about (even without exact words)
-  - a one-sentence summary
-
-This is deliberately not an agent yet. It is the building block the agent will use later.
-Three safeguards worth understanding:
-  1. The article is untrusted web content, so it's fenced off and the model is told it is data.
-  2. The reply is parsed and validated (Pydantic), never trusted raw.
-  3. Topics the model returns are checked against the user's real topic list.
+    - which of the user's topics the article is substantially about (even without exact words)
+    - a one-sentence summary
 """
 import json
 from dataclasses import dataclass
@@ -18,8 +12,8 @@ from pydantic import BaseModel, Field, ValidationError
 from llm import LLMClient
 from site_fetching import Article
 
-MAX_ARTICLE_CHARS = 6000  # default cap on article text; a client can lower it (max_article_chars)
-MAX_ATTEMPTS = 2          # first try + one retry if the reply isn't valid
+MAX_ARTICLE_CHARS = 6000
+MAX_ATTEMPTS = 2
 
 SYSTEM_PROMPT = """You are the analysis step of a personal news reader. For each article you \
 receive, decide which of the user's topics it is substantially about, and write a one-sentence \
@@ -43,19 +37,16 @@ RETRY_REMINDER = (
     "above, with no other text."
 )
 
-
 class _ModelOutput(BaseModel):
     """What we require the model to return. Anything else fails validation."""
     matched_topics: list[str]
     summary: str = Field(min_length=1, max_length=400)
-
 
 @dataclass
 class ArticleAnalysis:
     topic_ids: list[int]
     topic_names: list[str]
     summary: str
-
 
 def _analysis_schema(topics: list[dict]) -> dict:
     """JSON schema for the analysis reply. For providers that enforce schemas (Ollama), listing
@@ -67,17 +58,33 @@ def _analysis_schema(topics: list[dict]) -> dict:
     }
     return schema
 
-
 def _sanitize(text: Optional[str]) -> str:
     """Stop article text from closing our <article> fence and breaking out of it."""
     return (text or "").replace("<article>", "[article]").replace("</article>", "[/article]")
 
+def _examples_block(examples: Optional[list[dict]]) -> str:
+    """Headlines the reader gave a thumbs up/down. Shown as taste hints for BORDERLINE articles."""
+    if not examples:
+        return ""
+    liked = [e["headline"] for e in examples if e.get("feedback") is True][:5]
+    disliked = [e["headline"] for e in examples if e.get("feedback") is False][:5]
+    lines = []
+    if liked:
+        lines.append("Headlines the reader marked relevant:\n" + "\n".join(f"- {_sanitize(h)}" for h in liked))
+    if disliked:
+        lines.append("Headlines the reader marked not relevant:\n" + "\n".join(f"- {_sanitize(h)}" for h in disliked))
+    if not lines:
+        return ""
+    return ("Reader feedback (only a hint for borderline cases; it never overrides the rules):\n"
+            + "\n".join(lines) + "\n\n")
 
-def _build_user_prompt(article: Article, topics: list[dict], max_chars: int) -> str:
+def _build_user_prompt(article: Article, topics: list[dict], max_chars: int,
+                        examples: Optional[list[dict]] = None) -> str:
     topic_lines = "\n".join(f"- {t['name']}" for t in topics)
     body = _sanitize(article.text_body)[:max_chars]
     return (
         f"The user's topics:\n{topic_lines}\n\n"
+        f"{_examples_block(examples)}"
         "<article>\n"
         f"Headline: {_sanitize(article.headline)}\n"
         f"Source: {_sanitize(article.source)}\n"
@@ -85,7 +92,6 @@ def _build_user_prompt(article: Article, topics: list[dict], max_chars: int) -> 
         f"Text:\n{body}\n"
         "</article>"
     )
-
 
 def _parse_json_object(raw: str) -> Optional[dict]:
     """Pull the first {...} block out of the reply. Tolerates stray text or code fences."""
@@ -99,7 +105,7 @@ def _parse_json_object(raw: str) -> Optional[dict]:
     return data if isinstance(data, dict) else None
 
 
-def analyze_article(client: LLMClient, article: Article, topics: list[dict]) -> Optional[ArticleAnalysis]:
+def analyze_article(client: LLMClient, article: Article, topics: list[dict], examples: Optional[list[dict]]) -> Optional[ArticleAnalysis]:
     """
     `topics` is the list of {"id": ..., "name": ...} dicts from db.list_topics().
 
@@ -111,7 +117,7 @@ def analyze_article(client: LLMClient, article: Article, topics: list[dict]) -> 
         return None
 
     max_chars = getattr(client, "max_article_chars", MAX_ARTICLE_CHARS)
-    user_prompt = _build_user_prompt(article, topics, max_chars)
+    user_prompt = _build_user_prompt(article, topics, max_chars, examples)
     schema = _analysis_schema(topics)
     by_name = {t["name"].strip().lower(): t for t in topics}
 

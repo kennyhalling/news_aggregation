@@ -22,7 +22,7 @@ function truncate(text, max) {
 
 // `onChange` is how the card tells its parent "this article changed" (saved, voted on).
 // The parent owns the list, so the parent decides what to do with the update.
-export default function ArticleCard({ article, onChange }) {
+export default function ArticleCard({ article, onChange, display }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
@@ -56,6 +56,13 @@ export default function ArticleCard({ article, onChange }) {
   };
 
   const summary = truncate(article.summary, 240);
+  const d = { show_author: true, show_date: true, show_summary: true, show_topics: true, ...display };
+  const meta = [
+    article.source,
+    d.show_author ? article.author ?? "Author unknown" : null,
+    d.show_date ? timeAgo(article.published) : null,
+  ].filter(Boolean).join(" · ");
+  const others = article.also_reported_by ?? [];
 
   return (
     <article className={"card" + (article.feedback === false ? " card-dimmed" : "")}>
@@ -64,23 +71,39 @@ export default function ArticleCard({ article, onChange }) {
           {article.headline}
         </a>
       </h3>
+      
+      <p className="card-meta">{meta}</p>
 
-      <p className="card-meta">
-        {article.source} · {article.author ?? "Author unknown"} · {timeAgo(article.published)}
-      </p>
+      {d.show_summary && (
+        <p className={"card-summary" + (summary ? "" : " muted")}>
+          {summary || "No summary available yet."}
+        </p>
+      )}
 
-      <p className={"card-summary" + (summary ? "" : " muted")}>
-        {summary || "No summary available yet."}
-      </p>
-
-      <div className="card-footer">
-        <div className="chips">
-          {article.topics.map((t) => (
-            <span key={t} className="chip">
-              {t}
+      {others.length > 0 && (
+        <p className="also-reported">
+          Also reported by:{" "}
+          {others.map((o, i) => (
+            <span key={o.url}>
+              {i > 0 && ", "}
+              <a href={o.url} target="_blank" rel="noreferrer" title={o.headline}>{o.source}</a>
             </span>
           ))}
-        </div>
+        </p>
+      )}
+
+      <div className="card-footer">
+        {d.show_topics ? (
+          <div className="chips">
+            {article.topics.map((t) => (
+              <span key={t} className="chip">
+                {t}
+              </span>
+            ))}
+          </div>
+        ) : (
+          <div />
+        )}
 
         <div className="card-actions">
           <button

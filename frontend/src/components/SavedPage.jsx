@@ -4,6 +4,7 @@ import ArticleCard from "./ArticleCard";
 
 export default function SavedPage() {
   const [articles, setArticles] = useState(null);
+  const [display, setDisplay] = useState(null);
   const [error, setError] = useState(null);
 
   // An empty dependency list [] means: run once, when the page first appears.
@@ -12,6 +13,8 @@ export default function SavedPage() {
       .getSaved()
       .then(setArticles)
       .catch((e) => setError(e.message));
+
+    api.getDisplay().then(setDisplay).catch(() => {});
   }, []);
 
   function handleChange(updated) {
@@ -38,7 +41,7 @@ export default function SavedPage() {
     content = (
       <div className="card-list">
         {articles.map((a) => (
-          <ArticleCard key={a.id} article={a} onChange={handleChange} />
+          <ArticleCard key={a.id} article={a} onChange={handleChange} display={display}/>
         ))}
       </div>
     );

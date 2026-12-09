@@ -23,7 +23,11 @@ DEFAULT_SETTINGS = {"days_back": "7",
                     "max_stories": "20",
                     "ai_provider": "unset",
                     "ollama_model": "llama3.2:3b",
-                    "onboarding_completed": "0"}
+                    "onboarding_completed": "0",
+                    "show_author": "1",
+                    "show_date": "1",
+                    "show_summary": "1",
+                    "show_topics": "1"}
 
 AI_PROVIDERS = ("unset", "anthropic", "ollama", "none")
 
@@ -389,6 +393,7 @@ EFFECTIVE_MATCH = "(x.method = 'agent' OR COALESCE(a.ai_status, '') != 'analyzed
 ARTICLE_SELECT = f"""
 SELECT a.id, a.url, a.headline, a.source, a.author, a.published,
         COALESCE(a.ai_summary, a.summary) AS summary,
+        (SELECT story_id FROM article_story WHERE article_id = a.id) AS story_id,
         EXISTS (SELECT 1 FROM saved s WHERE s.article_id = a.id) AS saved,
         (SELECT f.relevant FROM feedback f WHERE f.article_id = a.id) AS feedback,
         (SELECT GROUP_CONCAT(t.name, char(31)) FROM article_topics x
@@ -396,7 +401,6 @@ SELECT a.id, a.url, a.headline, a.source, a.author, a.published,
             WHERE x.article_id = a.id AND {EFFECTIVE_MATCH}) AS topics
 FROM articles a
 """
-
 
 def _row_to_article_out(row: sqlite3.Row) -> dict:
     d = dict(row)
@@ -423,6 +427,43 @@ def query_feed(after: datetime, before: datetime, limit: int, include_rejected: 
         ).fetchall()
     return [_row_to_article_out(r) for r in rows]
 
+FEED_CANDIDATE_CAP = 2000  # safety cap on articles considered before grouping into stories
+
+def feed_candidates(after: datetime, before: datetime) -> list[dict]:
+    """Every article that belongs in the feed (including thumbs-downed ones; ranking.py hides
+    those, because a thumbs-down hides the whole story). Newest first."""
+    sql = ARTICLE_SELECT + f"""
+        WHERE a.published >= :after AND a.published <= :before
+            AND a.source IN (SELECT name FROM sources)
+            AND EXISTS (SELECT 1 FROM article_topics x
+                WHERE x.article_id = a.id AND {EFFECTIVE_MATCH})
+        ORDER BY a.published DESC LIMIT :cap
+    """
+    with get_conn() as conn:
+        rows = conn.execute(sql, {"after": to_iso(after), "before": to_iso(before), "cap": FEED_CANDIDATE_CAP}).fetchall()
+    return [_row_to_article_out(r) for r in rows]
+
+def feedback_articles(limit: int = 500) -> list[dict]:
+    """Articles you have given a thumbs up or down, most recent vote first."""
+    sql = ARTICLE_SELECT + """
+        WHERE a.id IN (SELECT article_id FROM feedback)
+        ORDER BY (SELECT created_at FROM feedback WHERE article_id = a.id) DESC LIMIT :limit
+    """
+    with get_conn() as conn:
+        rows = conn.execute(sql, {"limit": limit}).fetchall()
+    return [_row_to_article_out(r) for r in rows]
+
+DISPLAY_KEYS = ("show_author", "show_date", "show_summary", "show_topics")
+
+def get_display() -> dict:
+    return {k: get_setting(k) == "1" for k in DISPLAY_KEYS}
+
+
+def set_display(values: dict) -> dict:
+    for k in DISPLAY_KEYS:
+        if k in values:
+            set_setting(k, "1" if values[k] else "0")
+    return get_display()
 
 def query_saved() -> list[dict]:
     sql = ARTICLE_SELECT + """

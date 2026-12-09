@@ -48,6 +48,7 @@ function SupportPanel() {
 export default function SettingsPage() {
   const [topics, setTopics] = useState(null);
   const [sources, setSources] = useState(null);
+  const [display, setDisplay] = useState(null);
   const [saved, setSaved] = useState(null); // settings as stored on the backend
   const [draft, setDraft] = useState(null); // what the dropdowns currently show
   const [status, setStatus] = useState(null);
@@ -63,6 +64,8 @@ export default function SettingsPage() {
         setDraft(st);
       })
       .catch((e) => setError(e.message));
+
+    api.getDisplay().then(setDisplay).catch(() => {});
   }, []);
 
   async function addTopic(name) {
@@ -220,6 +223,19 @@ export default function SettingsPage() {
           After changing these, press Refresh on the Feed page to fetch a new batch.
         </p>
       </div>
+      {display && (
+        <div className="panel">
+          <h3>What each story shows</h3>
+          {[["show_author", "Author"], ["show_date", "Time published"],
+            ["show_summary", "Summary"], ["show_topics", "Topic tags"]].map(([key, label]) => (
+            <label key={key} className="checkbox">
+              <input type="checkbox" checked={display[key]}
+                onChange={async (e) => setDisplay(await api.saveDisplay({ ...display, [key]: e.target.checked }))} />
+              {label}
+            </label>
+          ))}
+        </div>
+      )}
       <SupportPanel />
     </section>
   );

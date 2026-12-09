@@ -23,7 +23,7 @@ def main() -> None:
     which = parser.add_mutually_exclusive_group(required=True)
     which.add_argument("--all", action="store_true", help="delete every article")
     which.add_argument("--older-than", type=int, metavar="DAYS",
-                       help="delete articles published more than DAYS days ago")
+                    help="delete articles published more than DAYS days ago")
     parser.add_argument("--keep-saved", action="store_true", help="keep saved stories")
     parser.add_argument("--keep-rated", action="store_true",
                         help="keep stories you gave feedback on")

@@ -55,6 +55,8 @@ export const api = {
   // settings
   getSettings: () => request("/settings"),
   saveSettings: (settings) => request("/settings", { method: "PUT", body: settings }),
+  getDisplay: () => request("/display"),
+  saveDisplay: (d) => request("/display", { method: "PUT", body: d }),
 
   // refresh jobs
   startRefresh: () => request("/refresh", { method: "POST" }),

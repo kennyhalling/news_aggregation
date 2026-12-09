@@ -20,6 +20,7 @@ import keystore
 import llm
 import refresh
 import ollama_pull
+import ranking
 from site_fetching import fetch_from_site, summarize_result
 import catalog
 
@@ -114,6 +115,11 @@ class OnboardingModel(BaseModel):
 class FeedbackIn(BaseModel):
     relevant: bool
 
+class AlsoReported(BaseModel):
+    source: str
+    url: str
+    headline: str
+
 class ArticleOut(BaseModel):
     id: int
     url: str
@@ -125,6 +131,13 @@ class ArticleOut(BaseModel):
     topics: list[str]
     saved: bool
     feedback: Optional[bool] = None  # True = relevant, False = not relevant, None = no feedback yet
+    also_reported_by: list[AlsoReported] = []  # other outlets covering the same story
+
+class DisplayModel(BaseModel):
+    show_author: bool = True
+    show_date: bool = True
+    show_summary: bool = True
+    show_topics: bool = True
 
 class JobOut(BaseModel):
     id: str
@@ -338,13 +351,21 @@ def get_articles(include_rejected: bool = False):
     settings = db.get_settings()
     before = datetime.now(timezone.utc)
     after = before - timedelta(days=settings["days_back"])
-    return db.query_feed(after, before, settings["max_stories"], include_rejected)
+    candidates = db.feed_candidates(after, before)
+    profile = ranking.build_profile(db.feedback_articles())
+    return ranking.rank_stories(candidates, profile, before, settings["days_back"], settings["max_stories"], include_rejected)
 
+@router.get("/display", response_model=DisplayModel)
+def get_display():
+    return db.get_display()
+
+@router.put("/display", response_model=DisplayModel)
+def put_display(body: DisplayModel):
+    return db.set_display(body.model_dump())
 
 @router.get("/saved", response_model=list[ArticleOut])
 def get_saved():
     return db.query_saved()
-
 
 @router.post("/articles/{article_id}/save", status_code=204)
 def save_article(article_id: int):

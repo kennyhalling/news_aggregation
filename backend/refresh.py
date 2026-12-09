@@ -107,6 +107,7 @@ def _ai_stage(job_id: str, client: LLMClient, topics: list[dict], after: datetim
     key = db.topics_key(topics)
     candidates = db.ai_candidates(after, before, key, MAX_AI_ARTICLES)
     counts = {"analyzed": 0, "skipped": 0, "failed": 0}
+    examples = db.feedback_articles(limit=20)
 
     for n, cand in enumerate(candidates, start=1):
         article, article_id = cand["article"], cand["id"]
@@ -127,7 +128,7 @@ def _ai_stage(job_id: str, client: LLMClient, topics: list[dict], after: datetim
                 article.enriched = True  # mark as attempted, even if the page couldn't be read
                 db.upsert_articles([article])
 
-            result = analyzer.analyze_article(client, article, topics)
+            result = analyzer.analyze_article(client, article, topics, examples)
         except LLMError as e:
             # Provider trouble (bad key, no network, rate limit) would hit every article, so
             # stop the AI stage. Keyword results from step 2 still stand.

@@ -3,10 +3,10 @@ Compare local models (through Ollama) against the results Claude already stored 
 
 The reference is whatever your earlier refreshes with Claude decided, so this costs nothing in
 API credits. For each model it measures:
-  - triage:   does it keep the articles Claude found relevant, and skip the ones Claude skipped?
-  - analysis: does it pick the same topics Claude did? Does it return usable JSON?
-  - summaries: are they short enough, and how do they read next to Claude's?
-  - speed:    seconds per call, and an estimate for a whole refresh on this machine
+    - triage:   does it keep the articles Claude found relevant, and skip the ones Claude skipped?
+    - analysis: does it pick the same topics Claude did? Does it return usable JSON?
+    - summaries: are they short enough, and how do they read next to Claude's?
+    - speed:    seconds per call, and an estimate for a whole refresh on this machine
 
 "Agreement with Claude" is not the same as accuracy. Claude is the yardstick because it is
 what you have today; your thumbs up/down labels are the better long-term ground truth.
@@ -47,31 +47,31 @@ def load_reference(topics: list[dict], limit: int):
     with db.get_conn() as conn:
         analysis = conn.execute(
             """SELECT a.id, a.url, a.headline, a.source, a.summary, a.text_body, a.ai_summary,
-                      (SELECT GROUP_CONCAT(x.topic_id) FROM article_topics x
-                       WHERE x.article_id = a.id AND x.method = 'agent') AS ref_ids
-               FROM articles a
-               WHERE a.ai_status = 'analyzed' AND a.text_body IS NOT NULL AND a.ai_topics_key = ?
-               ORDER BY a.published DESC LIMIT ?""",
+                        (SELECT GROUP_CONCAT(x.topic_id) FROM article_topics x
+                        WHERE x.article_id = a.id AND x.method = 'agent') AS ref_ids
+                FROM articles a
+                WHERE a.ai_status = 'analyzed' AND a.text_body IS NOT NULL AND a.ai_topics_key = ?
+                ORDER BY a.published DESC LIMIT ?""",
             (key, limit),
         ).fetchall()
         relevant = conn.execute(
             """SELECT a.id, a.url, a.headline, a.source, a.summary FROM articles a
-               WHERE a.ai_status = 'analyzed' AND a.ai_topics_key = ?
-                 AND EXISTS (SELECT 1 FROM article_topics x WHERE x.article_id = a.id AND x.method = 'agent')
-               ORDER BY a.published DESC LIMIT ?""",
+                WHERE a.ai_status = 'analyzed' AND a.ai_topics_key = ?
+                    AND EXISTS (SELECT 1 FROM article_topics x WHERE x.article_id = a.id AND x.method = 'agent')
+                ORDER BY a.published DESC LIMIT ?""",
             (key, limit),
         ).fetchall()
         skipped = conn.execute(
             """SELECT a.id, a.url, a.headline, a.source, a.summary FROM articles a
-               WHERE a.ai_status = 'skipped' AND a.ai_topics_key = ?
-               ORDER BY a.published DESC LIMIT ?""",
+                WHERE a.ai_status = 'skipped' AND a.ai_topics_key = ?
+                ORDER BY a.published DESC LIMIT ?""",
             (key, limit),
         ).fetchall()
     return analysis, relevant, skipped
 
 
 def evaluate(model: str, topics: list[dict], analysis_rows, relevant_rows, skipped_rows,
-             example_count: int) -> dict:
+                example_count: int) -> dict:
     client = llm.make_ollama_client(model)
     out: dict = {"model": model, "error": None}
     try:
@@ -116,8 +116,8 @@ def evaluate(model: str, topics: list[dict], analysis_rows, relevant_rows, skipp
             if len(examples) < example_count:
                 examples.append((row["headline"], row["ai_summary"] or "", result.summary))
         out["analysis"] = {"n": len(analysis_rows), "exact": exact, "tp": ttp, "fp": tfp, "fn": tfn,
-                           "unusable": unusable, "times": analysis_times, "words": words,
-                           "examples": examples}
+                            "unusable": unusable, "times": analysis_times, "words": words,
+                            "examples": examples}
     except LLMError as e:
         out["error"] = str(e)
     out["tokens"] = (client.input_tokens, client.output_tokens)
@@ -143,7 +143,7 @@ def print_model_report(r: dict) -> None:
     t, a = r["triage"], r["analysis"]
     print(f"  Triage ({t['tp'] + t['fn']} relevant, {t['tn'] + t['fp']} irrelevant articles):")
     print(f"    kept the relevant ones:    {t['tp']}/{t['tp'] + t['fn']} ({_pct(t['tp'], t['tp'] + t['fn'])})"
-          "   <- misses here are the costly mistakes")
+            "   <- misses here are the costly mistakes")
     print(f"    skipped the irrelevant:    {t['tn']}/{t['tn'] + t['fp']} ({_pct(t['tn'], t['tn'] + t['fp'])})")
     print(f"  Analysis ({a['n']} articles):")
     print(f"    same topics as Claude:     {a['exact']}/{a['n']} ({_pct(a['exact'], a['n'])})")
@@ -152,7 +152,7 @@ def print_model_report(r: dict) -> None:
     if a["words"]:
         within = sum(w <= 35 for w in a["words"])
         print(f"    summaries:                 median {statistics.median(a['words']):.0f} words, "
-              f"{_pct(within, len(a['words']))} within the 35-word limit")
+                f"{_pct(within, len(a['words']))} within the 35-word limit")
     print(f"  Speed: {_median(t['times']) or 0:.1f}s per triage, {_median(a['times']) or 0:.1f}s per analysis")
     print(f"  Tokens: {r['tokens'][0]:,} in / {r['tokens'][1]:,} out")
 
@@ -170,14 +170,14 @@ def print_comparison(results: list[dict]) -> None:
     print("SIDE BY SIDE")
     print("=" * 78)
     print(f"{'model':<20}{'keeps relevant':>16}{'same topics':>13}{'unusable':>10}"
-          f"{'triage s':>10}{'analysis s':>12}")
+            f"{'triage s':>10}{'analysis s':>12}")
     for r in ok:
         t, a = r["triage"], r["analysis"]
         print(f"{r['model']:<20}{_pct(t['tp'], t['tp'] + t['fn']):>16}{_pct(a['exact'], a['n']):>13}"
-              f"{a['unusable']:>10}{(_median(t['times']) or 0):>10.1f}{(_median(a['times']) or 0):>12.1f}")
+                f"{a['unusable']:>10}{(_median(t['times']) or 0):>10.1f}{(_median(a['times']) or 0):>12.1f}")
 
     print(f"\nRough time for one full AI review of {MAX_AI_ARTICLES} articles (worst case: every "
-          "article gets triage AND analysis; add 1-2s per article for downloading pages):")
+            "article gets triage AND analysis; add 1-2s per article for downloading pages):")
     for r in ok:
         per_article = (_median(r["triage"]["times"]) or 0) + (_median(r["analysis"]["times"]) or 0)
         print(f"  {r['model']:<20} about {MAX_AI_ARTICLES * per_article / 60:.1f} minutes")
@@ -199,12 +199,12 @@ def main(argv: Optional[list[str]] = None) -> None:
     analysis, relevant, skipped = load_reference(topics, args.limit)
     if not analysis and not relevant and not skipped:
         print("No reference results found for your current topics.\n"
-              "Run a refresh with Claude first (NEWS_APP_PROVIDER=anthropic), without changing your "
-              "topics afterward, so there is something to compare against.")
+                "Run a refresh with Claude first (NEWS_APP_PROVIDER=anthropic), without changing your "
+                "topics afterward, so there is something to compare against.")
         return
 
     print(f"Reference from Claude: {len(analysis)} analyzed articles, {len(relevant)} relevant "
-          f"and {len(skipped)} skipped for triage.")
+            f"and {len(skipped)} skipped for triage.")
     models = args.models or [llm.make_ollama_client().model]
     running, installed = llm.ollama_status(llm.make_ollama_client().base_url)
     if not running:

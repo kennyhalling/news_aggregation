@@ -7,6 +7,7 @@ export default function FeedPage({ feedVersion, isRefreshing, onRefresh, onGoToS
   const [setup, setSetup] = useState({ topics: 0, sources: 0 });
   const [showHidden, setShowHidden] = useState(false);
   const [error, setError] = useState(null);
+  const [display, setDisplay] = useState(null);
 
   // Runs after the first draw, and again whenever feedVersion or showHidden changes
   // (the dependency list at the bottom). feedVersion goes up when a refresh finishes.
@@ -15,13 +16,15 @@ export default function FeedPage({ feedVersion, isRefreshing, onRefresh, onGoToS
 
     async function load() {
       try {
-        const [list, topics, sources] = await Promise.all([
+        const [list, topics, sources, disp] = await Promise.all([
           api.getArticles(showHidden),
           api.getTopics(),
           api.getSources(),
+          api.getDisplay(),
         ]);
         if (cancelled) return;
         setArticles(list);
+        setDisplay(disp);
         setSetup({ topics: topics.length, sources: sources.length });
         setError(null);
       } catch (e) {
@@ -76,7 +79,7 @@ export default function FeedPage({ feedVersion, isRefreshing, onRefresh, onGoToS
     content = (
       <div className="card-list">
         {articles.map((a) => (
-          <ArticleCard key={a.id} article={a} onChange={handleChange} />
+          <ArticleCard key={a.id} article={a} onChange={handleChange} display={display}/>
         ))}
       </div>
     );
