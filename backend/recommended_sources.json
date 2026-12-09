@@ -7,13 +7,6 @@
     "last_verified": "2026-12-04"
   },
   {
-    "name": "bleepingcomputer.com",
-    "url": "https://www.bleepingcomputer.com/",
-    "category": "cybersecurity",
-    "description": "Technology News",
-    "last_verified": "2026-12-04"
-  },
-  {
     "name": "blog.talosintelligence.com",
     "url": "https://blog.talosintelligence.com/",
     "category": "cybersecurity",
@@ -284,13 +277,6 @@
     "url": "https://www.chicagotribune.com/",
     "category": "world",
     "description": "Daily newspaper based in Chicago, Illinois.",
-    "last_verified": "2026-12-04"
-  },
-  {
-    "name": "denverpost.com",
-    "url": "https://www.denverpost.com/",
-    "category": "world",
-    "description": "Daily newspaper based in Denver, Colorado.",
     "last_verified": "2026-12-04"
   },
   {

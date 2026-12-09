@@ -105,7 +105,7 @@ def _parse_json_object(raw: str) -> Optional[dict]:
     return data if isinstance(data, dict) else None
 
 
-def analyze_article(client: LLMClient, article: Article, topics: list[dict], examples: Optional[list[dict]]) -> Optional[ArticleAnalysis]:
+def analyze_article(client: LLMClient, article: Article, topics: list[dict], examples: Optional[list[dict]] = None) -> Optional[ArticleAnalysis]:
     """
     `topics` is the list of {"id": ..., "name": ...} dicts from db.list_topics().
 
